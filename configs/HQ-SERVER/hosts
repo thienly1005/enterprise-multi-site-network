@@ -1,0 +1,6 @@
+=== FILE: hosts ===
+127.0.0.1   localhost
+10.1.10.2   hq-server.corp.local hq-server web.corp.local web dns.corp.local dns syslog.corp.local syslog
+10.1.255.1  edge.corp.local edge
+172.16.1.1  openwrt-main.corp.local openwrt-main
+172.16.2.1  openwrt-remote.corp.local openwrt-remote

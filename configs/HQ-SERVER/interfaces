@@ -1,0 +1,23 @@
+=== FILE: interfaces ===
+auto lo
+iface lo inet loopback
+
+auto eth0
+iface eth0 inet static
+    address 10.1.10.2
+    netmask 255.255.255.0
+    gateway 10.1.10.1
+    post-up echo "nameserver 8.8.8.8" > /etc/resolv.conf
+    post-up command -v dnsmasq >/dev/null && command -v nginx >/dev/null && command -v rsyslogd >/dev/null || (apk update && apk add --no-cache dnsmasq nginx rsyslog)
+    post-up mkdir -p /run/nginx /var/log/cisco /etc/nginx/http.d
+    post-up chmod 755 /etc/network /etc/network/services
+    post-up chmod 644 /etc/network/services/rsyslog.conf /etc/network/services/hosts
+    post-up chown -R rsyslog:rsyslog /var/log/cisco 2>/dev/null || chmod 777 /var/log/cisco
+    post-up cp /etc/network/services/hosts /etc/hosts
+    post-up cp /etc/network/services/nginx-default.conf /etc/nginx/http.d/default.conf
+    post-up cp /etc/network/services/rsyslog.conf /etc/rsyslog.conf
+    post-up rm -f /var/run/rsyslogd.pid
+    post-up pgrep -x dnsmasq >/dev/null || dnsmasq -C /etc/network/services/dnsmasq.conf
+    post-up pgrep -x nginx >/dev/null || nginx
+    post-up pgrep -x rsyslogd >/dev/null || rsyslogd -f /etc/rsyslog.conf
+    post-up echo "nameserver 127.0.0.1" > /etc/resolv.conf

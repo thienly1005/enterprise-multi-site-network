@@ -1,0 +1,207 @@
+=== FILE: firewall ===
+
+config defaults
+        option input 'REJECT'
+        option output 'ACCEPT'
+        option forward 'REJECT'
+        option synflood_protect '1'
+
+config zone
+        option name 'lan'
+        list network 'lan'
+        option input 'ACCEPT'
+        option output 'ACCEPT'
+        option forward 'ACCEPT'
+        list device 'eth0'
+        list device 'eth0'
+
+config zone
+        option name 'wan'
+        option input 'REJECT'
+        option output 'ACCEPT'
+        option forward 'DROP'
+        option masq '1'
+        option mtu_fix '1'
+        list network 'wan'
+        list network 'wan6'
+        list network 'wan_inet'
+        list device 'eth1'
+        list device 'eth2'
+
+config forwarding
+        option src 'lan'
+        option dest 'wan'
+
+config rule
+        option name 'Allow-DHCP-Renew'
+        option src 'wan'
+        option proto 'udp'
+        option dest_port '68'
+        option target 'ACCEPT'
+        option family 'ipv4'
+
+config rule
+        option name 'Allow-Ping'
+        option src 'wan'
+        option proto 'icmp'
+        option icmp_type 'echo-request'
+        option family 'ipv4'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-IGMP'
+        option src 'wan'
+        option proto 'igmp'
+        option family 'ipv4'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-DHCPv6'
+        option src 'wan'
+        option proto 'udp'
+        option dest_port '546'
+        option family 'ipv6'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-MLD'
+        option src 'wan'
+        option proto 'icmp'
+        option src_ip 'fe80::/10'
+        list icmp_type '130/0'
+        list icmp_type '131/0'
+        list icmp_type '132/0'
+        list icmp_type '143/0'
+        option family 'ipv6'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-ICMPv6-Input'
+        option src 'wan'
+        option proto 'icmp'
+        list icmp_type 'echo-request'
+        list icmp_type 'echo-reply'
+        list icmp_type 'destination-unreachable'
+        list icmp_type 'packet-too-big'
+        list icmp_type 'time-exceeded'
+        list icmp_type 'bad-header'
+        list icmp_type 'unknown-header-type'
+        list icmp_type 'router-solicitation'
+        list icmp_type 'neighbour-solicitation'
+        list icmp_type 'router-advertisement'
+        list icmp_type 'neighbour-advertisement'
+        option limit '1000/sec'
+        option family 'ipv6'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-ICMPv6-Forward'
+        option src 'wan'
+        option dest '*'
+        option proto 'icmp'
+        list icmp_type 'echo-request'
+        list icmp_type 'echo-reply'
+        list icmp_type 'destination-unreachable'
+        list icmp_type 'packet-too-big'
+        list icmp_type 'time-exceeded'
+        list icmp_type 'bad-header'
+        list icmp_type 'unknown-header-type'
+        option limit '1000/sec'
+        option family 'ipv6'
+        option target 'ACCEPT'
+
+config rule 'vpn_out'
+        option name 'Allow-VPN-Branch-to-HQ'
+        option src 'lan'
+        option dest 'wan'
+        option proto 'all'
+        option target 'ACCEPT'
+        list dest_ip '10.1.0.0/16'
+        list dest_ip '172.16.1.0/24'
+
+config rule 'vpn_in'
+        option name 'Allow-VPN-HQ-to-Branch'
+        option src 'wan'
+        option dest 'lan'
+        option proto 'all'
+        option target 'ACCEPT'
+        list src_ip '10.1.0.0/16'
+        list src_ip '172.16.1.0/24'
+        list dest_ip '10.2.0.0/16'
+        list dest_ip '172.16.2.0/24'
+
+config rule 'ipsec_esp'
+        option name 'Allow-IPsec-ESP-In'
+        option src 'wan'
+        option proto 'esp'
+        option target 'ACCEPT'
+
+config nat 'nat_exempt_1'
+        option name 'Exempt-NAT-HQ-LAN'
+        option src 'wan'
+        option dest_ip '10.1.0.0/16'
+        option target 'ACCEPT'
+
+config nat 'nat_exempt_2'
+        option name 'Exempt-NAT-HQ-Transit'
+        option src 'wan'
+        option dest_ip '172.16.1.0/24'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-SSH-NetAdmin-LAN'
+        option src 'lan'
+        option proto 'tcp'
+        list src_ip '10.2.20.0/24'
+        option dest_port '22'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-SSH-NetAdmin-VPN'
+        option src 'wan'
+        option proto 'tcp'
+        list src_ip '10.1.20.0/24'
+        option dest_port '22'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-IPsec-IKE'
+        option src 'wan'
+        option proto 'udp'
+        option dest_port '500 4500'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-SSH-NetAdmin-LAN'
+        option src 'lan'
+        option proto 'tcp'
+        list src_ip '10.2.20.0/24'
+        option dest_port '22'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Allow-SSH-NetAdmin-VPN'
+        option src 'wan'
+        option proto 'tcp'
+        list src_ip '10.1.20.0/24'
+        option dest_port '22'
+        option target 'ACCEPT'
+
+config rule
+        option name 'Block-SSH-Other-VLANs'
+        option src 'lan'
+        option proto 'tcp'
+        option dest_port '22'
+        option target 'REJECT'
+
+config rule
+        option name 'Allow-VPN-HQ-to-Branch'
+        option src 'wan'
+        option dest 'lan'
+        option proto 'all'
+        list src_ip '10.1.0.0/16'
+        list src_ip '172.16.1.0/24'
+        list dest_ip '10.2.0.0/16'
+        list dest_ip '172.16.2.0/24'
+        option target 'ACCEPT'
+
