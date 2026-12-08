@@ -1,0 +1,198 @@
+NetAdmin-PC> ping 10.1.10.2 -t
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=61 time=8.976 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=61 time=9.052 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=61 time=4.831 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=61 time=6.663 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=61 time=4.005 ms
+10.1.10.2 icmp_seq=6 timeout
+10.1.10.2 icmp_seq=7 timeout
+10.1.10.2 icmp_seq=8 timeout
+84 bytes from 10.1.10.2 icmp_seq=9 ttl=61 time=8.803 ms
+84 bytes from 10.1.10.2 icmp_seq=10 ttl=61 time=6.605 ms
+84 bytes from 10.1.10.2 icmp_seq=11 ttl=61 time=7.614 ms
+84 bytes from 10.1.10.2 icmp_seq=12 ttl=61 time=8.188 ms
+84 bytes from 10.1.10.2 icmp_seq=13 ttl=61 time=7.141 ms
+84 bytes from 10.1.10.2 icmp_seq=14 ttl=61 time=7.158 ms
+84 bytes from 10.1.10.2 icmp_seq=15 ttl=61 time=6.152 ms
+84 bytes from 10.1.10.2 icmp_seq=16 ttl=61 time=7.633 ms
+84 bytes from 10.1.10.2 icmp_seq=17 ttl=61 time=6.231 ms
+84 bytes from 10.1.10.2 icmp_seq=18 ttl=61 time=17.365 ms
+84 bytes from 10.1.10.2 icmp_seq=19 ttl=61 time=10.202 ms
+84 bytes from 10.1.10.2 icmp_seq=20 ttl=61 time=9.793 ms
+84 bytes from 10.1.10.2 icmp_seq=21 ttl=61 time=6.131 ms
+84 bytes from 10.1.10.2 icmp_seq=22 ttl=61 time=4.432 ms
+84 bytes from 10.1.10.2 icmp_seq=23 ttl=61 time=11.109 ms
+84 bytes from 10.1.10.2 icmp_seq=24 ttl=61 time=8.944 ms
+84 bytes from 10.1.10.2 icmp_seq=25 ttl=61 time=7.825 ms
+^C
+NetAdmin-PC>
+
+
+R2#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Et0/2.20    1    150 P Active  local           10.1.20.2       10.1.20.3
+Et0/2.30    1    150 P Active  local           10.1.30.2       10.1.30.3
+Et0/2.40    1    150 P Active  local           10.1.40.2       10.1.40.3
+Et0/2.50    1    150 P Active  local           10.1.50.2       10.1.50.3
+Et0/2.60    1    150 P Active  local           10.1.60.2       10.1.60.3
+R2#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R2(config)#interface Ethernet0/0
+R2(config-if)# shutdown
+R2(config-if)#end
+*Dec  8 12:44:21.941: %TRACK-6-STATE: 1 interface Et0/0 line-protocol Up -> Down
+R2(config-if)#end
+*Dec  8 12:44:21.947: %OSPF-5-ADJCHG: Process 271, Nbr 1.1.1.1 on Ethernet0/0 from FULL to DOWN, Neighbor Down: Interface down or detached
+*Dec  8 12:44:22.207: %HSRP-5-STATECHANGE: Ethernet0/2.60 Grp 1 state Active -> Speak
+*Dec  8 12:44:22.682: %HSRP-5-STATECHANGE: Ethernet0/2.40 Grp 1 state Active -> Speak
+*Dec  8 12:44:22.855: %HSRP-5-STATECHANGE: Ethernet0/2.20 Grp 1 state Active -> Speak
+R2(config-if)#end
+*Dec  8 12:44:23.341: %HSRP-5-STATECHANGE: Ethernet0/2.30 Grp 1 state Active -> Speak
+*Dec  8 12:44:23.896: %HSRP-5-STATECHANGE: Ethernet0/2.50 Grp 1 state Active -> Speak
+*Dec  8 12:44:23.946: %LINK-5-CHANGED: Interface Ethernet0/0, changed state to administratively down
+R2(config-if)#end
+*Dec  8 12:44:24.953: %LINEPROTO-5-UPDOWN: Line protocol on Interface Ethernet0/0, changed state to down
+R2(config-if)#end
+R2#
+*Dec  8 12:44:28.194: %SYS-5-CONFIG_I: Configured from console by console
+R2#
+*Dec  8 12:44:32.620: %HSRP-5-STATECHANGE: Ethernet0/2.60 Grp 1 state Speak -> Standby
+R2#
+*Dec  8 12:44:33.772: %HSRP-5-STATECHANGE: Ethernet0/2.20 Grp 1 state Speak -> Standby
+*Dec  8 12:44:33.826: %HSRP-5-STATECHANGE: Ethernet0/2.40 Grp 1 state Speak -> Standby
+*Dec  8 12:44:34.436: %HSRP-5-STATECHANGE: Ethernet0/2.30 Grp 1 state Speak -> Standby
+R2#
+*Dec  8 12:44:35.724: %HSRP-5-STATECHANGE: Ethernet0/2.50 Grp 1 state Speak -> Standby
+R2#
+R2#show standby
+Ethernet0/2.20 - Group 1 (version 2)
+  State is Standby
+    4 state changes, last state change 00:00:23
+  Virtual IP address is 10.1.20.3
+  Active virtual MAC address is 0000.0c9f.f001
+    Local virtual MAC address is 0000.0c9f.f001 (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 0.336 secs
+  Authentication text, string "cisco123"
+  Preemption enabled
+  Active router is 10.1.20.2, priority 100 (expires in 10.432 sec)
+    MAC address is aabb.cc00.0230
+  Standby router is local
+  Priority 90 (configured 150)
+    Track object 1 state Down decrement 60
+  Group name is "hsrp-Et0/2.20-1" (default)
+Ethernet0/2.30 - Group 1 (version 2)
+  State is Standby
+    4 state changes, last state change 00:00:22
+  Virtual IP address is 10.1.30.3
+  Active virtual MAC address is 0000.0c9f.f001
+    Local virtual MAC address is 0000.0c9f.f001 (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 2.144 secs
+  Authentication text, string "cisco123"
+  Preemption enabled
+  Active router is 10.1.30.2, priority 100 (expires in 9.408 sec)
+    MAC address is aabb.cc00.0230
+  Standby router is local
+  Priority 90 (configured 150)
+    Track object 1 state Down decrement 60
+  Group name is "hsrp-Et0/2.30-1" (default)
+Ethernet0/2.40 - Group 1 (version 2)
+  State is Standby
+    4 state changes, last state change 00:00:23
+  Virtual IP address is 10.1.40.3
+  Active virtual MAC address is 0000.0c9f.f001
+    Local virtual MAC address is 0000.0c9f.f001 (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 0.896 secs
+  Authentication text, string "cisco123"
+  Preemption enabled
+  Active router is 10.1.40.2, priority 100 (expires in 9.104 sec)
+    MAC address is aabb.cc00.0230
+  Standby router is local
+  Priority 90 (configured 150)
+    Track object 1 state Down decrement 60
+  Group name is "hsrp-Et0/2.40-1" (default)
+Ethernet0/2.50 - Group 1 (version 2)
+  State is Standby
+    4 state changes, last state change 00:00:21
+  Virtual IP address is 10.1.50.3
+  Active virtual MAC address is 0000.0c9f.f001
+    Local virtual MAC address is 0000.0c9f.f001 (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 0.160 secs
+  Authentication text, string "cisco123"
+  Preemption enabled
+  Active router is 10.1.50.2, priority 100 (expires in 11.296 sec)
+    MAC address is aabb.cc00.0230
+  Standby router is local
+  Priority 90 (configured 150)
+    Track object 1 state Down decrement 60
+  Group name is "hsrp-Et0/2.50-1" (default)
+Ethernet0/2.60 - Group 1 (version 2)
+  State is Standby
+    4 state changes, last state change 00:00:24
+  Virtual IP address is 10.1.60.3
+  Active virtual MAC address is 0000.0c9f.f001
+    Local virtual MAC address is 0000.0c9f.f001 (v2 default)
+  Hello time 3 sec, hold time 10 sec
+    Next hello sent in 0.544 secs
+  Authentication text, string "cisco123"
+  Preemption enabled
+  Active router is 10.1.60.2, priority 100 (expires in 9.040 sec)
+    MAC address is aabb.cc00.0230
+  Standby router is local
+  Priority 90 (configured 150)
+    Track object 1 state Down decrement 60
+  Group name is "hsrp-Et0/2.60-1" (default)
+R2#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Et0/2.20    1    90  P Standby 10.1.20.2       local           10.1.20.3
+Et0/2.30    1    90  P Standby 10.1.30.2       local           10.1.30.3
+Et0/2.40    1    90  P Standby 10.1.40.2       local           10.1.40.3
+Et0/2.50    1    90  P Standby 10.1.50.2       local           10.1.50.3
+Et0/2.60    1    90  P Standby 10.1.60.2       local           10.1.60.3
+R2#
+
+
+R1#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Et0/3.20    1    100 P Standby 10.1.20.1       local           10.1.20.3
+Et0/3.30    1    100 P Standby 10.1.30.1       local           10.1.30.3
+Et0/3.40    1    100 P Standby 10.1.40.1       local           10.1.40.3
+Et0/3.50    1    100 P Standby 10.1.50.1       local           10.1.50.3
+Et0/3.60    1    100 P Standby 10.1.60.1       local           10.1.60.3
+R1#
+R1#
+*Dec  8 12:44:22.197: %HSRP-5-STATECHANGE: Ethernet0/3.60 Grp 1 state Standby -> Active
+*Dec  8 12:44:22.676: %HSRP-5-STATECHANGE: Ethernet0/3.40 Grp 1 state Standby -> Active
+*Dec  8 12:44:22.851: %HSRP-5-STATECHANGE: Ethernet0/3.20 Grp 1 state Standby -> Active
+R1#
+*Dec  8 12:44:23.337: %HSRP-5-STATECHANGE: Ethernet0/3.30 Grp 1 state Standby -> Active
+*Dec  8 12:44:23.892: %HSRP-5-STATECHANGE: Ethernet0/3.50 Grp 1 state Standby -> Active
+R1#show standby brief
+                     P indicates configured to preempt.
+                     |
+Interface   Grp  Pri P State   Active          Standby         Virtual IP
+Et0/3.20    1    100 P Active  local           10.1.20.1       10.1.20.3
+Et0/3.30    1    100 P Active  local           10.1.30.1       10.1.30.3
+Et0/3.40    1    100 P Active  local           10.1.40.1       10.1.40.3
+Et0/3.50    1    100 P Active  local           10.1.50.1       10.1.50.3
+Et0/3.60    1    100 P Active  local           10.1.60.1       10.1.60.3
+R1#
+
+
+NetAdmin-PC> trace 172.16.1.1
+trace to 172.16.1.1, 8 hops max, press Ctrl+C to stop
+ 1   10.1.20.2   12.681 ms  6.480 ms  5.128 ms
+ 2   172.16.1.6   6.375 ms  2.655 ms  5.866 ms
+ 3   *172.16.1.1   13.562 ms (ICMP type:3, code:3, Destination port unreachable)
+
+NetAdmin-PC>

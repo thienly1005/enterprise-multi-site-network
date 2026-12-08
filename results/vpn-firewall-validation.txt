@@ -1,0 +1,162 @@
+
+root@OPENWRT-MAIN:~# swanctl --list-sas
+plugin 'test-vectors': failed to load - test_vectors_plugin_create not found and no plugin file available
+plugin 'blowfish': failed to load - blowfish_plugin_create not found and no plugin file available
+plugin 'sha3': failed to load - sha3_plugin_create not found and no plugin file available
+plugin 'md4': failed to load - md4_plugin_create not found and no plugin file available
+plugin 'pkcs7': failed to load - pkcs7_plugin_create not found and no plugin file available
+plugin 'pkcs12': failed to load - pkcs12_plugin_create not found and no plugin file available
+plugin 'wolfssl': failed to load - wolfssl_plugin_create not found and no plugin file available
+plugin 'gcrypt': failed to load - gcrypt_plugin_create not found and no plugin file available
+plugin 'pkcs8': failed to load - pkcs8_plugin_create not found and no plugin file available
+plugin 'af-alg': failed to load - af_alg_plugin_create not found and no plugin file available
+plugin 'curve25519': failed to load - curve25519_plugin_create not found and no plugin file available
+plugin 'kdf': failed to load - kdf_plugin_create not found and no plugin file available
+plugin 'drbg': failed to load - drbg_plugin_create not found and no plugin file available
+hq-to-branch: #2, ESTABLISHED, IKEv2, 87d6ae1e01a7092b_i* fa4a7414fa91c6f8_r
+  local  '192.168.206.10' @ 192.168.206.10[4500]
+  remote '192.168.206.20' @ 192.168.206.20[4500]
+  AES_CBC-256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/ECP_384
+  established 15687s ago, rekeying in 62225s
+  hq-to-branch-net: #6, reqid 1, INSTALLED, TUNNEL, ESP:AES_CBC-256/HMAC_SHA2_256_128
+    installed 2447s ago, rekeying in 818s, expires in 1513s
+    in  cb77212e,   9790 bytes,   110 packets,   261s ago
+    out ca51e195,   8004 bytes,   109 packets,   261s ago
+    local  10.1.0.0/16 172.16.1.0/24
+    remote 10.2.0.0/16 172.16.2.0/24
+root@OPENWRT-MAIN:~# nft list ruleset | grep -E "500|4500|esp"
+                meta l4proto esp counter packets 0 bytes 0 accept comment "!fw4: Allow-IPsec-ESP-In"
+                udp dport { 500, 4500 } counter packets 0 bytes 0 accept comment "!fw4: Allow-IPsec-IKE"
+root@OPENWRT-MAIN:~#
+
+
+root@OPENWRT-REMOTE:~# swanctl --list-sas
+plugin 'test-vectors': failed to load - test_vectors_plugin_create not found and no plugin file available
+plugin 'blowfish': failed to load - blowfish_plugin_create not found and no plugin file available
+plugin 'sha3': failed to load - sha3_plugin_create not found and no plugin file available
+plugin 'md4': failed to load - md4_plugin_create not found and no plugin file available
+plugin 'pkcs7': failed to load - pkcs7_plugin_create not found and no plugin file available
+plugin 'pkcs12': failed to load - pkcs12_plugin_create not found and no plugin file available
+plugin 'wolfssl': failed to load - wolfssl_plugin_create not found and no plugin file available
+plugin 'gcrypt': failed to load - gcrypt_plugin_create not found and no plugin file available
+plugin 'pkcs8': failed to load - pkcs8_plugin_create not found and no plugin file available
+plugin 'af-alg': failed to load - af_alg_plugin_create not found and no plugin file available
+plugin 'curve25519': failed to load - curve25519_plugin_create not found and no plugin file available
+plugin 'kdf': failed to load - kdf_plugin_create not found and no plugin file available
+plugin 'drbg': failed to load - drbg_plugin_create not found and no plugin file available
+branch-to-hq: #1, ESTABLISHED, IKEv2, 87d6ae1e01a7092b_i fa4a7414fa91c6f8_r*
+  local  '192.168.206.20' @ 192.168.206.20[4500]
+  remote '192.168.206.10' @ 192.168.206.10[4500]
+  AES_CBC-256/HMAC_SHA2_256_128/PRF_HMAC_SHA2_256/ECP_384
+  established 15703s ago, rekeying in 63694s
+  branch-to-hq-net: #6, reqid 1, INSTALLED, TUNNEL, ESP:AES_CBC-256/HMAC_SHA2_256_128
+    installed 2462s ago, rekeying in 852s, expires in 1498s
+    in  ca51e195,   8004 bytes,   109 packets,   276s ago
+    out cb77212e,   9790 bytes,   110 packets,   276s ago
+    local  10.2.0.0/16 172.16.2.0/24
+    remote 10.1.0.0/16 172.16.1.0/24
+root@OPENWRT-REMOTE:~# nft list ruleset | grep -E "500|4500|esp"
+                meta l4proto esp counter packets 0 bytes 0 accept comment "!fw4: Allow-IPsec-ESP-In"
+                udp dport { 500, 4500 } counter packets 0 bytes 0 accept comment "!fw4: Allow-IPsec-IKE"
+root@OPENWRT-REMOTE:~#
+
+
+NetAdmin-PC> ping 172.16.1.1 -P 6 -p 22
+
+Connect   22@172.16.1.1 seq=1 ttl=62 time=25.962 ms
+SendData  22@172.16.1.1 seq=1 ttl=62 time=11.359 ms
+Close     22@172.16.1.1 timeout(44.119ms)
+Connect   22@172.16.1.1 seq=2 ttl=62 time=16.013 ms
+SendData  22@172.16.1.1 seq=2 ttl=62 time=16.672 ms
+Close     22@172.16.1.1 timeout(62.773ms)
+Connect   22@172.16.1.1 seq=3 ttl=62 time=10.180 ms
+SendData  22@172.16.1.1 seq=3 ttl=62 time=14.560 ms
+Close     22@172.16.1.1 timeout(68.405ms)
+Connect   22@172.16.1.1 seq=4 ttl=62 time=12.939 ms
+SendData  22@172.16.1.1 seq=4 ttl=62 time=13.717 ms
+Close     22@172.16.1.1 timeout(53.195ms)
+Connect   22@172.16.1.1 seq=5 ttl=62 time=7.983 ms
+SendData  22@172.16.1.1 seq=5 ttl=62 time=15.034 ms
+Close     22@172.16.1.1 timeout(65.599ms)
+
+NetAdmin-PC> ping 172.16.2.1 -P 6 -p 22
+
+Connect   22@172.16.2.1 seq=1 ttl=61 time=31.530 ms
+SendData  22@172.16.2.1 seq=1 ttl=61 time=31.715 ms
+Close     22@172.16.2.1 timeout(89.720ms)
+Connect   22@172.16.2.1 seq=2 ttl=61 time=25.949 ms
+SendData  22@172.16.2.1 seq=2 ttl=61 time=20.467 ms
+Close     22@172.16.2.1 timeout(94.520ms)
+Connect   22@172.16.2.1 seq=3 ttl=61 time=20.126 ms
+SendData  22@172.16.2.1 seq=3 ttl=61 time=18.813 ms
+Close     22@172.16.2.1 timeout(52.382ms)
+Connect   22@172.16.2.1 seq=4 ttl=61 time=21.821 ms
+SendData  22@172.16.2.1 seq=4 ttl=61 time=32.510 ms
+Close     22@172.16.2.1 timeout(101.982ms)
+Connect   22@172.16.2.1 seq=5 ttl=61 time=25.278 ms
+SendData  22@172.16.2.1 seq=5 ttl=61 time=24.790 ms
+Close     22@172.16.2.1 timeout(93.408ms)
+
+NetAdmin-PC>
+
+
+Sales-RM-PC> ping 172.16.1.1 -P 6 -p 22
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Sales-RM-PC> ping 172.16.2.1 -P 6 -p 22
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+Sales-RM-PC>
+
+
+HQ-SERVER:
+/ # nslookup web.corp.local 127.0.0.1
+Server:         127.0.0.1
+Address:        127.0.0.1:53
+
+Name:   web.corp.local
+Address: 10.1.10.2
+
+Non-authoritative answer:
+
+/ # wget -qO- http://web.corp.local
+<h1>HQ-Server (corp.local) - DNS, Web & Syslog Active</h1>
+/ # ls -lh /var/log/cisco/
+total 208K
+-rw-r--r--    1 root     root        1.3K Dec  8 07:57 HQ-Server.log
+-rw-r--r--    1 root     root      196.4K Dec  8 11:33 OPENWRT-MAIN.log
+/ # tail -n 10 /var/log/cisco/*.log
+==> /var/log/cisco/HQ-Server.log <==
+Dec  8 07:52:54 HQ-Server : [origin software="rsyslogd" swVersion="8.2610.0" x-pid="398" x-info="https://www.rsyslog.com"] start
+Dec  8 07:57:39 HQ-Server dnsmasq[383]: started, version 2.92rel2 cachesize 150
+Dec  8 07:57:39 HQ-Server dnsmasq[383]: overflow: 6 log entries lost
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: started, version 2.92rel2 cachesize 150
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: compile time options: IPv6 GNU-getopt no-DBus no-UBus no-i18n no-IDN DHCP DHCPv6 no-Lua TFTP no-conntrack ipset no-nftset auth no-DNSSEC loop-detect inotify dumpfile
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: using nameserver 8.8.8.8#53
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: using nameserver 1.1.1.1#53
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: using only locally-known addresses for corp.local
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: read /etc/hosts - 23 names
+Dec  8 07:57:41 HQ-Server dnsmasq[415]: read /etc/network/services/hosts - 23 names
+
+==> /var/log/cisco/OPENWRT-MAIN.log <==
+Dec  8 11:32:59 OPENWRT-MAIN ipsec: 12[ENC] generating INFORMATIONAL response 440 [ ]
+Dec  8 11:32:59 OPENWRT-MAIN ipsec: 12[NET] sending packet: from 192.168.206.10[4500] to 192.168.206.20[4500] (80 bytes)
+Dec  8 11:33:29 OPENWRT-MAIN ipsec: 14[NET] received packet: from 192.168.206.20[4500] to 192.168.206.10[4500] (80 bytes)
+Dec  8 11:33:29 OPENWRT-MAIN ipsec: 14[ENC] parsed INFORMATIONAL request 441 [ ]
+Dec  8 11:33:29 OPENWRT-MAIN ipsec: 14[ENC] generating INFORMATIONAL response 441 [ ]
+Dec  8 11:33:29 OPENWRT-MAIN ipsec: 14[NET] sending packet: from 192.168.206.10[4500] to 192.168.206.20[4500] (80 bytes)
+Dec  8 11:33:59 OPENWRT-MAIN ipsec: 15[NET] received packet: from 192.168.206.20[4500] to 192.168.206.10[4500] (80 bytes)
+Dec  8 11:33:59 OPENWRT-MAIN ipsec: 15[ENC] parsed INFORMATIONAL request 442 [ ]
+Dec  8 11:33:59 OPENWRT-MAIN ipsec: 15[ENC] generating INFORMATIONAL response 442 [ ]
+Dec  8 11:33:59 OPENWRT-MAIN ipsec: 15[NET] sending packet: from 192.168.206.10[4500] to 192.168.206.20[4500] (80 bytes)
+/ #

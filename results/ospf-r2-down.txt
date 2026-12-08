@@ -1,0 +1,300 @@
+R2#configure terminal
+Enter configuration commands, one per line.  End with CNTL/Z.
+R2(config)#interface range Ethernet0/1 , Ethernet0/3
+R2(config-if-range)# shutdown
+R2(config-if-range)#end
+*Dec  8 11:54:31.530: %OSPF-5-ADJCHG: Process 271, Nbr 2.2.2.2 on Ethernet0/1 from FULL to DOWN, Neighbor Down: Interface down or detached
+*Dec  8 11:54:31.531: %OSPF-5-ADJCHG: Process 271, Nbr 4.4.4.4 on Ethernet0/3 from FULL to DOWN, Neighbor Down: Interface down or detached
+R2(config-if-range)#end
+*Dec  8 11:54:33.522: %LINK-5-CHANGED: Interface Ethernet0/1, changed state to administratively down
+*Dec  8 11:54:33.523: %LINK-5-CHANGED: Interface Ethernet0/3, changed state to administratively down
+*Dec  8 11:54:34.525: %LINEPROTO-5-UPDOWN: Line protocol on Interface Ethernet0/1, changed state to down
+*Dec  8 11:54:34.525: %LINEPROTO-5-UPDOWN: Line protocol on Interface Ethernet0/3, changed state to down
+R2(config-if-range)#end
+
+
+EDGE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+6.6.6.6           1   FULL/DR         00:00:36    172.16.1.13     Ethernet0/3
+2.2.2.2           1   FULL/DR         00:00:36    172.16.1.5      Ethernet0/0
+EDGE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.1 to network 0.0.0.0
+
+      10.0.0.0/8 is variably subnetted, 9 subnets, 2 masks
+O        10.1.10.0/24 [110/11] via 172.16.1.13, 00:00:08, Ethernet0/3
+O        10.1.20.0/24 [110/30] via 172.16.1.5, 00:08:19, Ethernet0/0
+O        10.1.30.0/24 [110/30] via 172.16.1.5, 00:08:19, Ethernet0/0
+O        10.1.40.0/24 [110/30] via 172.16.1.5, 00:08:19, Ethernet0/0
+O        10.1.50.0/24 [110/30] via 172.16.1.5, 00:08:19, Ethernet0/0
+O        10.1.60.0/24 [110/30] via 172.16.1.5, 00:08:19, Ethernet0/0
+O        10.1.70.0/24 [110/21] via 172.16.1.5, 06:56:02, Ethernet0/0
+O        10.1.80.0/24 [110/21] via 172.16.1.5, 06:56:02, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 11 subnets, 2 masks
+O        172.16.1.16/30 [110/20] via 172.16.1.5, 00:02:14, Ethernet0/0
+O        172.16.1.20/30 [110/20] via 172.16.1.5, 06:56:02, Ethernet0/0
+O        172.16.1.24/30 [110/40] via 172.16.1.5, 00:08:19, Ethernet0/0
+EDGE#
+
+
+R1#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+4.4.4.4           1   FULL/DR         00:00:31    172.16.1.22     Ethernet0/2
+3.3.3.3           1   FULL/DR         00:00:38    172.16.1.18     Ethernet0/1
+1.1.1.1           1   FULL/BDR        00:00:39    172.16.1.6      Ethernet0/0
+R1#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.6 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.6, 06:50:52, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 14 subnets, 2 masks
+O        10.1.10.0/24 [110/21] via 172.16.1.6, 06:50:52, Ethernet0/0
+O        10.1.70.0/24 [110/11] via 172.16.1.22, 06:51:02, Ethernet0/2
+O        10.1.80.0/24 [110/11] via 172.16.1.22, 06:51:02, Ethernet0/2
+O        10.1.255.1/32 [110/11] via 172.16.1.6, 04:23:23, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 10 subnets, 2 masks
+O        172.16.1.0/30 [110/20] via 172.16.1.6, 06:50:52, Ethernet0/0
+O        172.16.1.8/30 [110/20] via 172.16.1.6, 03:49:29, Ethernet0/0
+O        172.16.1.12/30 [110/20] via 172.16.1.6, 06:50:52, Ethernet0/0
+O        172.16.1.24/30 [110/30] via 172.16.1.22, 06:51:02, Ethernet0/2
+                        [110/30] via 172.16.1.18, 06:50:52, Ethernet0/1
+R1#
+*Dec  8 11:55:06.218: %OSPF-5-ADJCHG: Process 271, Nbr 3.3.3.3 on Ethernet0/1 from FULL to DOWN, Neighbor Down: Dead timer expired
+R1#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+4.4.4.4           1   FULL/DR         00:00:36    172.16.1.22     Ethernet0/2
+1.1.1.1           1   FULL/BDR        00:00:36    172.16.1.6      Ethernet0/0
+R1#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.6 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.6, 06:56:02, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 14 subnets, 2 masks
+O        10.1.10.0/24 [110/21] via 172.16.1.6, 00:00:18, Ethernet0/0
+O        10.1.70.0/24 [110/11] via 172.16.1.22, 06:56:12, Ethernet0/2
+O        10.1.80.0/24 [110/11] via 172.16.1.22, 06:56:12, Ethernet0/2
+O        10.1.255.1/32 [110/11] via 172.16.1.6, 04:28:33, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 10 subnets, 2 masks
+O        172.16.1.0/30 [110/20] via 172.16.1.6, 06:56:02, Ethernet0/0
+O        172.16.1.8/30 [110/20] via 172.16.1.6, 00:00:28, Ethernet0/0
+O        172.16.1.12/30 [110/20] via 172.16.1.6, 00:00:28, Ethernet0/0
+O        172.16.1.24/30 [110/30] via 172.16.1.22, 06:56:12, Ethernet0/2
+R1#
+
+
+SW-EDGE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.1           1   FULL/BDR        00:00:37    172.16.1.14     Ethernet0/0
+SW-EDGE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.14 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.14, 06:51:02, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 10 subnets, 2 masks
+O        10.1.20.0/24 [110/40] via 172.16.1.14, 00:03:23, Ethernet0/0
+O        10.1.30.0/24 [110/40] via 172.16.1.14, 00:03:23, Ethernet0/0
+O        10.1.40.0/24 [110/40] via 172.16.1.14, 00:03:23, Ethernet0/0
+O        10.1.50.0/24 [110/40] via 172.16.1.14, 00:03:23, Ethernet0/0
+O        10.1.60.0/24 [110/40] via 172.16.1.14, 00:03:23, Ethernet0/0
+O        10.1.70.0/24 [110/31] via 172.16.1.14, 06:50:52, Ethernet0/0
+O        10.1.80.0/24 [110/31] via 172.16.1.14, 06:50:52, Ethernet0/0
+O        10.1.255.1/32 [110/11] via 172.16.1.14, 04:23:27, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 8 subnets, 2 masks
+O        172.16.1.0/30 [110/20] via 172.16.1.14, 06:51:02, Ethernet0/0
+O        172.16.1.4/30 [110/20] via 172.16.1.14, 06:51:02, Ethernet0/0
+O        172.16.1.8/30 [110/20] via 172.16.1.14, 03:49:32, Ethernet0/0
+O        172.16.1.16/30 [110/30] via 172.16.1.14, 06:50:52, Ethernet0/0
+O        172.16.1.20/30 [110/30] via 172.16.1.14, 06:50:52, Ethernet0/0
+O        172.16.1.24/30 [110/50] via 172.16.1.14, 00:03:23, Ethernet0/0
+SW-EDGE#
+*Dec  8 11:57:07.115: %OSPF-5-ADJCHG: Process 271, Nbr 1.1.1.1 on Ethernet0/0 from LOADING to FULL, Loading Done
+SW-EDGE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+1.1.1.1           1   FULL/BDR        00:00:37    172.16.1.14     Ethernet0/0
+SW-EDGE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.14 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.14, 00:00:28, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 10 subnets, 2 masks
+O        10.1.20.0/24 [110/40] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.30.0/24 [110/40] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.40.0/24 [110/40] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.50.0/24 [110/40] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.60.0/24 [110/40] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.70.0/24 [110/31] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.80.0/24 [110/31] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        10.1.255.1/32 [110/11] via 172.16.1.14, 00:00:28, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 8 subnets, 2 masks
+O        172.16.1.0/30 [110/20] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        172.16.1.4/30 [110/20] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        172.16.1.8/30 [110/20] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        172.16.1.16/30 [110/30] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        172.16.1.20/30 [110/30] via 172.16.1.14, 00:00:28, Ethernet0/0
+O        172.16.1.24/30 [110/50] via 172.16.1.14, 00:00:28, Ethernet0/0
+SW-EDGE#
+
+
+SW-WAREHOUSE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+3.3.3.3           1   FULL/BDR        00:00:35    172.16.1.25     Ethernet0/1
+2.2.2.2           1   FULL/BDR        00:00:34    172.16.1.21     Ethernet0/0
+SW-WAREHOUSE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.21 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.21, 06:40:39, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 11 subnets, 2 masks
+O        10.1.10.0/24 [110/31] via 172.16.1.21, 06:40:29, Ethernet0/0
+O        10.1.20.0/24 [110/30] via 172.16.1.25, 06:40:39, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        10.1.30.0/24 [110/30] via 172.16.1.25, 06:40:39, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        10.1.40.0/24 [110/30] via 172.16.1.25, 06:40:39, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        10.1.50.0/24 [110/30] via 172.16.1.25, 06:40:39, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        10.1.60.0/24 [110/30] via 172.16.1.25, 06:40:39, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        10.1.255.1/32 [110/21] via 172.16.1.21, 04:13:02, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 9 subnets, 2 masks
+O        172.16.1.0/30 [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        172.16.1.4/30 [110/20] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        172.16.1.8/30 [110/30] via 172.16.1.25, 03:38:44, Ethernet0/1
+                       [110/30] via 172.16.1.21, 03:38:44, Ethernet0/0
+O        172.16.1.12/30 [110/30] via 172.16.1.21, 06:40:39, Ethernet0/0
+O        172.16.1.16/30 [110/20] via 172.16.1.21, 06:40:39, Ethernet0/0
+SW-WAREHOUSE#
+SW-WAREHOUSE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+3.3.3.3           1   FULL/BDR        00:00:35    172.16.1.25     Ethernet0/1
+2.2.2.2           1   FULL/BDR        00:00:36    172.16.1.21     Ethernet0/0
+SW-WAREHOUSE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.21 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.21, 06:51:07, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 11 subnets, 2 masks
+O        10.1.10.0/24 [110/31] via 172.16.1.21, 06:50:57, Ethernet0/0
+O        10.1.20.0/24 [110/30] via 172.16.1.25, 06:51:07, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        10.1.30.0/24 [110/30] via 172.16.1.25, 06:51:07, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        10.1.40.0/24 [110/30] via 172.16.1.25, 06:51:07, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        10.1.50.0/24 [110/30] via 172.16.1.25, 06:51:07, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        10.1.60.0/24 [110/30] via 172.16.1.25, 06:51:07, Ethernet0/1
+                      [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        10.1.255.1/32 [110/21] via 172.16.1.21, 04:23:30, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 9 subnets, 2 masks
+O        172.16.1.0/30 [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        172.16.1.4/30 [110/20] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        172.16.1.8/30 [110/30] via 172.16.1.21, 03:49:12, Ethernet0/0
+O        172.16.1.12/30 [110/30] via 172.16.1.21, 06:51:07, Ethernet0/0
+O        172.16.1.16/30 [110/20] via 172.16.1.21, 06:51:07, Ethernet0/0
+SW-WAREHOUSE#
+Dec  8 11:55:10.325: %OSPF-5-ADJCHG: Process 271, Nbr 3.3.3.3 on Ethernet0/1 from FULL to DOWN, Neighbor Down: Dead timer expired
+SW-WAREHOUSE#show ip ospf neighbor
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/BDR        00:00:32    172.16.1.21     Ethernet0/0
+SW-WAREHOUSE#show ip route ospf
+Codes: L - local, C - connected, S - static, R - RIP, M - mobile, B - BGP
+       D - EIGRP, EX - EIGRP external, O - OSPF, IA - OSPF inter area
+       N1 - OSPF NSSA external type 1, N2 - OSPF NSSA external type 2
+       E1 - OSPF external type 1, E2 - OSPF external type 2
+       i - IS-IS, su - IS-IS summary, L1 - IS-IS level-1, L2 - IS-IS level-2
+       ia - IS-IS inter area, * - candidate default, U - per-user static route
+       o - ODR, P - periodic downloaded static route, H - NHRP, l - LISP
+       a - application route
+       + - replicated route, % - next hop override, p - overrides from PfR
+
+Gateway of last resort is 172.16.1.21 to network 0.0.0.0
+
+O*E2  0.0.0.0/0 [110/1] via 172.16.1.21, 06:56:26, Ethernet0/0
+      10.0.0.0/8 is variably subnetted, 11 subnets, 2 masks
+O        10.1.10.0/24 [110/31] via 172.16.1.21, 00:00:34, Ethernet0/0
+O        10.1.20.0/24 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        10.1.30.0/24 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        10.1.40.0/24 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        10.1.50.0/24 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        10.1.60.0/24 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        10.1.255.1/32 [110/21] via 172.16.1.21, 04:28:49, Ethernet0/0
+      172.16.0.0/16 is variably subnetted, 9 subnets, 2 masks
+O        172.16.1.0/30 [110/30] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        172.16.1.4/30 [110/20] via 172.16.1.21, 06:56:26, Ethernet0/0
+O        172.16.1.8/30 [110/30] via 172.16.1.21, 00:00:44, Ethernet0/0
+O        172.16.1.12/30 [110/30] via 172.16.1.21, 00:00:34, Ethernet0/0
+O        172.16.1.16/30 [110/20] via 172.16.1.21, 00:02:40, Ethernet0/0
+SW-WAREHOUSE#

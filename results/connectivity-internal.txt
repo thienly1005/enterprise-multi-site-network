@@ -1,0 +1,243 @@
+=== 1. Layer 3, HSRP & Cross-VPN Reachability ===
+Ping EDGE-Loopback0       (10.1.255.1   )... OK
+Ping SW-EDGE-VLAN10       (10.1.10.1    )... OK
+Ping HSRP-VIP-VLAN20      (10.1.20.3    )... OK
+Ping HSRP-VIP-VLAN30      (10.1.30.3    )... OK
+Ping HSRP-VIP-VLAN40      (10.1.40.3    )... OK
+Ping HSRP-VIP-VLAN50      (10.1.50.3    )... OK
+Ping HSRP-VIP-VLAN60      (10.1.60.3    )... OK
+Ping SW-FLOOR-1-Mgmt      (10.1.20.11   )... OK
+Ping SW-FLOOR-2-Mgmt      (10.1.20.12   )... OK
+Ping SW-FLOOR-3-Mgmt      (10.1.20.13   )... OK
+Ping Warehouse-VLAN70     (10.1.70.1    )... OK
+Ping Warehouse-VLAN80     (10.1.80.1    )... OK
+Ping OPENWRT-MAIN-LAN     (172.16.1.1   )... OK
+Ping OPENWRT-REMOTE-LAN   (172.16.2.1   )... OK
+Ping Remote-VLAN20        (10.2.20.1    )... OK
+Ping Remote-VLAN30        (10.2.30.1    )... OK
+Ping Remote-VLAN70        (10.2.70.1    )... OK
+Ping Ship-RM-PC           (10.2.70.10   )... OK
+
+=== 2. Internal (corp.local) & External DNS Resolution ===
+Resolve hq-server.corp.local        ... OK
+Resolve web.corp.local              ... OK
+Resolve edge.corp.local             ... OK
+Resolve openwrt-main.corp.local     ... OK
+Resolve openwrt-remote.corp.local   ... OK
+Resolve google.com                  ... OK
+
+=== 3. Internal HTTP & Centralized Syslog Services ===
+HTTP GET http://web.corp.local     ... OK
+Syslog Directory (/var/log/cisco)  ... OK (2 log file(s) active)
+/ #
+
+
+NetAdmin-PC>
+NetAdmin-PC> show ip
+
+NAME        : NetAdmin-PC[1]
+IP/MASK     : 10.1.20.51/24
+GATEWAY     : 10.1.20.3
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.10
+DHCP LEASE  : 73630, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:0b
+LPORT       : 20086
+RHOST:PORT  : 127.0.0.1:20087
+MTU         : 1500
+
+NetAdmin-PC> ping 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=61 time=8.599 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=61 time=8.623 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=61 time=6.946 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=61 time=8.994 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=61 time=9.791 ms
+
+NetAdmin-PC> ping web.corp.local
+web.corp.local resolved to 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=61 time=10.448 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=61 time=9.992 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=61 time=8.305 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=61 time=6.208 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=61 time=4.744 ms
+
+NetAdmin-PC> ping 8.8.8.8
+
+84 bytes from 8.8.8.8 icmp_seq=1 ttl=124 time=72.091 ms
+84 bytes from 8.8.8.8 icmp_seq=2 ttl=124 time=64.670 ms
+84 bytes from 8.8.8.8 icmp_seq=3 ttl=124 time=68.686 ms
+84 bytes from 8.8.8.8 icmp_seq=4 ttl=124 time=71.103 ms
+84 bytes from 8.8.8.8 icmp_seq=5 ttl=124 time=66.529 ms
+
+NetAdmin-PC> trace 172.16.1.1
+trace to 172.16.1.1, 8 hops max, press Ctrl+C to stop
+ 1   10.1.20.1   7.756 ms  5.875 ms  7.880 ms
+ 2   172.16.1.10   7.392 ms  6.682 ms  13.037 ms
+ 3   *172.16.1.1   16.597 ms (ICMP type:3, code:3, Destination port unreachable)
+
+NetAdmin-PC> ping 172.16.1.1 -P 6 -p 22
+
+Connect   22@172.16.1.1 seq=1 ttl=62 time=25.962 ms
+SendData  22@172.16.1.1 seq=1 ttl=62 time=11.359 ms
+Close     22@172.16.1.1 timeout(44.119ms)
+Connect   22@172.16.1.1 seq=2 ttl=62 time=16.013 ms
+SendData  22@172.16.1.1 seq=2 ttl=62 time=16.672 ms
+Close     22@172.16.1.1 timeout(62.773ms)
+Connect   22@172.16.1.1 seq=3 ttl=62 time=10.180 ms
+SendData  22@172.16.1.1 seq=3 ttl=62 time=14.560 ms
+Close     22@172.16.1.1 timeout(68.405ms)
+Connect   22@172.16.1.1 seq=4 ttl=62 time=12.939 ms
+SendData  22@172.16.1.1 seq=4 ttl=62 time=13.717 ms
+Close     22@172.16.1.1 timeout(53.195ms)
+Connect   22@172.16.1.1 seq=5 ttl=62 time=7.983 ms
+SendData  22@172.16.1.1 seq=5 ttl=62 time=15.034 ms
+Close     22@172.16.1.1 timeout(65.599ms)
+
+NetAdmin-PC> ping 172.16.2.1 -P 6 -p 22
+
+Connect   22@172.16.2.1 seq=1 ttl=61 time=31.530 ms
+SendData  22@172.16.2.1 seq=1 ttl=61 time=31.715 ms
+Close     22@172.16.2.1 timeout(89.720ms)
+Connect   22@172.16.2.1 seq=2 ttl=61 time=25.949 ms
+SendData  22@172.16.2.1 seq=2 ttl=61 time=20.467 ms
+Close     22@172.16.2.1 timeout(94.520ms)
+Connect   22@172.16.2.1 seq=3 ttl=61 time=20.126 ms
+SendData  22@172.16.2.1 seq=3 ttl=61 time=18.813 ms
+Close     22@172.16.2.1 timeout(52.382ms)
+Connect   22@172.16.2.1 seq=4 ttl=61 time=21.821 ms
+SendData  22@172.16.2.1 seq=4 ttl=61 time=32.510 ms
+Close     22@172.16.2.1 timeout(101.982ms)
+Connect   22@172.16.2.1 seq=5 ttl=61 time=25.278 ms
+SendData  22@172.16.2.1 seq=5 ttl=61 time=24.790 ms
+Close     22@172.16.2.1 timeout(93.408ms)
+
+NetAdmin-PC>
+
+
+Sales-RM-PC> show ip
+
+NAME        : Sales-RM-PC[1]
+IP/MASK     : 10.2.30.10/24
+GATEWAY     : 10.2.30.1
+DNS         : 10.1.10.2
+MAC         : 00:50:79:66:68:0f
+LPORT       : 20098
+RHOST:PORT  : 127.0.0.1:20099
+MTU         : 1500
+
+Sales-RM-PC> ping 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=59 time=26.978 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=59 time=30.382 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=59 time=25.236 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=59 time=25.570 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=59 time=31.949 ms
+
+Sales-RM-PC> ping web.corp.local
+web.corp.local resolved to 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=59 time=24.268 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=59 time=22.942 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=59 time=29.846 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=59 time=21.954 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=59 time=34.340 ms
+
+Sales-RM-PC> ping 8.8.8.8
+
+84 bytes from 8.8.8.8 icmp_seq=1 ttl=125 time=63.170 ms
+84 bytes from 8.8.8.8 icmp_seq=2 ttl=125 time=67.576 ms
+84 bytes from 8.8.8.8 icmp_seq=3 ttl=125 time=58.709 ms
+84 bytes from 8.8.8.8 icmp_seq=4 ttl=125 time=64.597 ms
+84 bytes from 8.8.8.8 icmp_seq=5 ttl=125 time=61.846 ms
+
+Sales-RM-PC> trace 172.16.1.1
+trace to 172.16.1.1, 8 hops max, press Ctrl+C to stop
+ 1   10.2.30.1   2.673 ms  2.209 ms  1.575 ms
+ 2   172.16.2.1   13.899 ms  5.734 ms  7.696 ms
+ 3   *172.16.1.1   22.673 ms (ICMP type:3, code:3, Destination port unreachable)
+
+Sales-RM-PC> ping 172.16.1.1 -P 6 -p 22
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Sales-RM-PC> ping 172.16.2.1 -P 6 -p 22
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+Sales-RM-PC>
+
+
+Shipping-PC> show ip
+
+NAME        : Shipping-PC[1]
+IP/MASK     : 10.1.70.11/24
+GATEWAY     : 10.1.70.1
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.6
+DHCP LEASE  : 86396, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:0d
+LPORT       : 20082
+RHOST:PORT  : 127.0.0.1:20083
+MTU         : 1500
+
+Shipping-PC> ping 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=60 time=5.776 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=60 time=8.455 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=60 time=5.024 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=60 time=4.395 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=60 time=5.992 ms
+
+Shipping-PC> ping web.corp.local
+web.corp.local resolved to 10.1.10.2
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=60 time=6.831 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=60 time=8.314 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=60 time=11.455 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=60 time=11.275 ms
+84 bytes from 10.1.10.2 icmp_seq=5 ttl=60 time=9.547 ms
+
+Shipping-PC> ping 8.8.8.8
+
+84 bytes from 8.8.8.8 icmp_seq=1 ttl=123 time=66.158 ms
+84 bytes from 8.8.8.8 icmp_seq=2 ttl=123 time=67.617 ms
+84 bytes from 8.8.8.8 icmp_seq=3 ttl=123 time=63.361 ms
+84 bytes from 8.8.8.8 icmp_seq=4 ttl=123 time=68.900 ms
+84 bytes from 8.8.8.8 icmp_seq=5 ttl=123 time=65.943 ms
+
+Shipping-PC> trace 172.16.1.1
+trace to 172.16.1.1, 8 hops max, press Ctrl+C to stop
+ 1   10.1.70.1   3.137 ms  3.628 ms  2.101 ms
+ 2   172.16.1.21   6.396 ms  3.980 ms  5.258 ms
+ 3   172.16.1.6   3.127 ms  4.408 ms  5.657 ms
+ 4   *172.16.1.1   12.579 ms (ICMP type:3, code:3, Destination port unreachable)
+
+Shipping-PC> ping 172.16.1.1 -P 6 -p 22
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Shipping-PC> ping 172.16.2.1 -P 6 -p 22
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+Shipping-PC>
