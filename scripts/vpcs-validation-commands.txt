@@ -1,0 +1,33 @@
+# ==============================================================================
+# VPCS End-Host Validation Command Reference
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. DHCP, HSRP Gateway (.3), and DNS (10.1.10.2) Verification
+# Run on: NetAdmin-PC, Sales-PC, Marketing-PC, Accounting-PC, Management-PC
+# ------------------------------------------------------------------------------
+show ip
+
+# ------------------------------------------------------------------------------
+# 2. Inter-VLAN, Cross-VPN, Internal DNS, and Internet Connectivity
+# Run on: HQ PCs (e.g., NetAdmin-PC, Shipping-PC) and Branch PCs (Ship-RM-PC)
+# ------------------------------------------------------------------------------
+ping 10.1.10.2
+ping web.corp.local
+ping 8.8.8.8
+
+# ------------------------------------------------------------------------------
+# 3. HSRP Active/Standby Forwarding Path Verification
+# Run on: NetAdmin-PC (10.1.20.0/24)
+# - Baseline (R2 Active) : Hop 1 = 10.1.20.1
+# - Failover (R1 Active) : Hop 1 = 10.1.20.2
+# ------------------------------------------------------------------------------
+trace 172.16.1.1
+
+# ------------------------------------------------------------------------------
+# 4. OpenWrt SSH Access Control Verification (TCP Port 22 Probe)
+# - On NetAdmin-PC (VLAN 20) : Expect "Connect 22@172.16.1.1" & "22@172.16.2.1"
+# - On Sales-PC (VLAN 30)    : Expect "Connect 22@172.16.1.1 RST returned"
+# ------------------------------------------------------------------------------
+ping 172.16.1.1 -P 6 -p 22
+ping 172.16.2.1 -P 6 -p 22
