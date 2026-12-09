@@ -457,7 +457,7 @@ ls -lh /var/log/cisco/
 - [configs/SW-REMOTE.cfg](configs/SW-REMOTE.cfg)
 - [configs/OPENWRT-MAIN/](configs/OPENWRT-MAIN/)
 - [configs/OPENWRT-REMOTE/](configs/OPENWRT-REMOTE/)
-- [configs/HQ-Server/](configs/HQ-Server/)
+- [configs/HQ-Server/](configs/HQ-SERVER/)
 
 ### B. References
 
