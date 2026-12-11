@@ -2,7 +2,7 @@
 
 [![Status](https://img.shields.io/badge/status-complete-brightgreen)](#)
 [![Platform](https://img.shields.io/badge/platform-Cisco%20IOS%20%7C%20OpenWrt-blue)](#)
-[![License](https://img.shields.io/github/license/briangeis/cisco-enterprise-network?color=blue)](LICENSE)
+[![License](https://img.shields.io/github/license/thienly1005/enterprise-multi-site-network?color=blue)](LICENSE)
 
 A multi-site enterprise network built in GNS3, demonstrating scalable campus and branch design with high availability, policy-based IKEv2 IPsec VPN connectivity, centralized Linux network services, and failover validation. The network design and implementation are documented in depth through structured architecture tables, topology diagrams, and verification procedures.
 
