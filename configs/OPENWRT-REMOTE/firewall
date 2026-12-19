@@ -1,5 +1,3 @@
-=== FILE: firewall ===
-
 config defaults
         option input 'REJECT'
         option output 'ACCEPT'
