@@ -1,0 +1,168 @@
+================================================================================
+CENTRALIZED SYSLOG VALIDATION RESULTS
+Scope:
+  1. HQ-Server Rsyslog Collector Config & Runtime Status (10.1.10.2:514/udp)
+  2. OPENWRT-REMOTE Syslog Config, Tunnel Selection & NAT Exemption
+  3. Cisco IOS Trap Level Adjustments (R1, R2, EDGE)
+  4. Collected Log Files & Timestamp Correlation (/var/log/cisco/)
+  5. Operational & Troubleshooting Notes
+================================================================================
+
+Summary Matrix:
+  Device          Source IP     Destination      Transport    Log File                           Status
+  --------------  ------------  ---------------  -----------  ---------------------------------  ---------------------------------------------
+  HQ-Server       10.1.10.2     10.1.10.2:514    local/imudp  /var/log/cisco/HQ-Server.log       PASS - Present (487 bytes)
+  OPENWRT-MAIN    172.16.1.1    10.1.10.2:514    UDP/514      /var/log/cisco/OPENWRT-MAIN.log    PASS - Present (16981 bytes, active)
+  OPENWRT-REMOTE  172.16.2.1    10.1.10.2:514    UDP/514      /var/log/cisco/OPENWRT-REMOTE.log  PASS - Present (9296 bytes, active over VPN)
+  R1              172.16.1.5    10.1.10.2:514    UDP/514      /var/log/cisco/172.16.1.5.log      PASS - Present (105 bytes, %SYS-5-CONFIG_I)
+  R2              172.16.1.9    10.1.10.2:514    UDP/514      /var/log/cisco/172.16.1.9.log      PASS - Present (106 bytes, %SYS-5-CONFIG_I)
+  EDGE            172.16.1.14   10.1.10.2:514    UDP/514      /var/log/cisco/172.16.1.14.log     PASS - Present (105 bytes, %SYS-5-CONFIG_I)
+
+
+=== 1. HQ-Server Rsyslog Collector Config & Runtime Status ===
+
+/ # cat /etc/network/services/rsyslog.conf
+module(load="imuxsock")
+module(load="imudp")
+input(type="imudp" port="514")
+
+template(name="CiscoFormat" type="string" string="%timegenerated% %HOSTNAME% %syslogtag%%msg%\n")
+$template CiscoDeviceFile,"/var/log/cisco/%HOSTNAME%.log"
+*.* ?CiscoDeviceFile;CiscoFormat
+
+/ # ps | grep -E 'dnsmasq|nginx|rsyslogd'
+  117 dnsmasq   0:00 dnsmasq -C /etc/network/services/dnsmasq.conf
+  120 root      0:00 nginx: master process nginx
+  121 nginx     0:00 nginx: worker process
+  122 nginx     0:00 nginx: worker process
+  123 nginx     0:00 nginx: worker process
+  124 nginx     0:00 nginx: worker process
+  127 root      0:00 rsyslogd -f /etc/rsyslog.conf
+
+/ # netstat -uln | grep 514
+udp        0      0 0.0.0.0:514             0.0.0.0:*
+udp        0      0 :::514                  :::*
+
+
+=== 2. OPENWRT-REMOTE Syslog Config, Tunnel Selection & NAT Exemption ===
+
+root@OPENWRT-REMOTE:~# uci show system.@system[0]
+system.cfg01e48a=system
+system.cfg01e48a.hostname='OPENWRT-REMOTE'
+system.cfg01e48a.timezone='GMT0'
+system.cfg01e48a.zonename='UTC'
+system.cfg01e48a.ttylogin='0'
+system.cfg01e48a.log_size='128'
+system.cfg01e48a.urandom_seed='0'
+system.cfg01e48a.log_proto='udp'
+system.cfg01e48a.conloglevel='8'
+system.cfg01e48a.cronloglevel='7'
+system.cfg01e48a.log_ip='10.1.10.2'
+system.cfg01e48a.log_port='514'
+
+root@OPENWRT-REMOTE:~# ip route get 10.1.10.2
+10.1.10.2 dev eth1 table 220 src 172.16.2.1 uid 0
+    cache
+
+# Relevant IPsec SA selector excerpt (plugin load warnings omitted):
+  local  '192.168.206.20' @ 192.168.206.20[4500]
+  remote '192.168.206.10' @ 192.168.206.10[4500]
+  branch-to-hq-net: #4, reqid 1, INSTALLED, TUNNEL, ESP:AES_CBC-256/HMAC_SHA2_256_128
+    local  10.2.0.0/16 172.16.2.0/24
+    remote 10.1.0.0/16 172.16.1.0/24
+
+root@OPENWRT-REMOTE:~# ping -c 2 10.1.10.2
+PING 10.1.10.2 (10.1.10.2): 56 data bytes
+64 bytes from 10.1.10.2: seq=0 ttl=61 time=39.109 ms
+64 bytes from 10.1.10.2: seq=1 ttl=61 time=23.545 ms
+
+--- 10.1.10.2 ping statistics ---
+2 packets transmitted, 2 packets received, 0% packet loss
+round-trip min/avg/max = 23.545/31.327/39.109 ms
+
+root@OPENWRT-REMOTE:~# nft list chain inet fw4 srcnat_wan
+table inet fw4 {
+        chain srcnat_wan {
+                ip daddr 10.1.0.0/16 counter packets 12 bytes 1336 accept comment "!fw4: Exempt-NAT-HQ-LAN"
+                ip daddr 172.16.1.0/24 counter packets 41 bytes 3020 accept comment "!fw4: Exempt-NAT-HQ-Transit"
+                meta nfproto ipv4 masquerade comment "!fw4: Masquerade IPv4 wan traffic"
+        }
+}
+
+
+=== 3. Cisco IOS Trap Level Configuration & Generated Events ===
+
+R1#conf te
+R1(config)#logging trap notifications
+R1(config)#end
+*Dec 19 07:53:39.533: %SYS-5-CONFIG_I: Configured from console by console
+R1#wr
+Building configuration...
+[OK]
+
+R2#conf t
+R2(config)#logging trap notifications
+R2(config)#end
+R2#wr
+Building configuration...
+[OK]
+*Dec 19 07:53:48.849: %SYS-5-CONFIG_I: Configured from console by console
+
+EDGE#conf te
+EDGE(config)#logging trap notifications
+EDGE(config)#end
+EDGE#wr
+Building configuration...
+[OK]
+Dec 19 07:54:04.828: %SYS-5-CONFIG_I: Configured from console by console
+
+
+=== 4. Collected Log Files & Cross-Verification on HQ-Server ===
+
+/ # ls -la /var/log/cisco/
+total 56
+drwxrwxrwx    2 root     root          4096 Dec 19 07:54 .
+drwxr-xr-x    1 root     root          4096 Dec 19 07:38 ..
+-rw-r--r--    1 root     root           105 Dec 19 07:54 172.16.1.14.log
+-rw-r--r--    1 root     root           105 Dec 19 07:53 172.16.1.5.log
+-rw-r--r--    1 root     root           106 Dec 19 07:53 172.16.1.9.log
+-rw-r--r--    1 root     root           487 Dec 19 07:39 HQ-Server.log
+-rw-r--r--    1 root     root         16981 Dec 19 07:58 OPENWRT-MAIN.log
+-rw-r--r--    1 root     root          9296 Dec 19 07:58 OPENWRT-REMOTE.log
+
+/ # tail -n 5 /var/log/cisco/OPENWRT-REMOTE.log
+Dec 19 07:49:49 OPENWRT-REMOTE ipsec: 05[ENC] generating INFORMATIONAL request 116 [ ]
+Dec 19 07:49:49 OPENWRT-REMOTE ipsec: 05[NET] sending packet: from 192.168.206.20[4500] to 192.168.206.10[4500] (80 bytes)
+Dec 19 07:49:49 OPENWRT-REMOTE ipsec: 11[NET] received packet: from 192.168.206.10[4500] to 192.168.206.20[4500] (80 bytes)
+Dec 19 07:49:49 OPENWRT-REMOTE ipsec: 11[ENC] parsed INFORMATIONAL response 116 [ ]
+Dec 19 07:49:52 OPENWRT-REMOTE OPENWRT-REMOTE: syslog-after-restart
+
+/ # tail -n 5 /var/log/cisco/172.16.1.5.log
+Dec 19 07:53:40 172.16.1.5 92: *Dec 19 07:53:39.533: %SYS-5-CONFIG_I: Configured from console by console
+
+/ # tail -n 5 /var/log/cisco/172.16.1.9.log
+Dec 19 07:53:49 172.16.1.9 102: *Dec 19 07:53:48.849: %SYS-5-CONFIG_I: Configured from console by console
+
+/ # tail -n 5 /var/log/cisco/172.16.1.14.log
+Dec 19 07:54:06 172.16.1.14 75: Dec 19 07:54:04.828: %SYS-5-CONFIG_I: Configured from console by console
+
+Timestamp Correlation (Cisco Console -> HQ-Server File):
+  - R1   (*Dec 19 07:53:39.533) -> 172.16.1.5.log
+  - R2   (*Dec 19 07:53:48.849) -> 172.16.1.9.log
+  - EDGE ( Dec 19 07:54:04.828) -> 172.16.1.14.log
+
+
+=== 5. Operational & Troubleshooting Notes ===
+
+1. HQ-Server boot order: On "Start All Nodes", HQ-Server ran its post-up apk
+   install hook before routing/Internet via OPENWRT-MAIN was ready, leaving
+   rsyslogd uninstalled and /var/log/cisco/ missing. Re-running apk install and
+   starting dnsmasq/nginx/rsyslogd after WAN reachability restored collection.
+2. OPENWRT-REMOTE logread socket: Restarting /etc/init.d/log after the IPsec
+   tunnel (table 220, src 172.16.2.1) came up resolved missing remote logs.
+   Both live strongSwan DPD events and the manual logger probe arrived over UDP/514.
+3. Cisco IOS trap level & filename mapping: Lowering logging trap from
+   "warnings" (4) to "notifications" (5) allowed %SYS-5-CONFIG_I (and future
+   OSPF/HSRP/link level-5 events) to reach HQ-Server. Without "logging
+   origin-id hostname", rsyslog writes Cisco files by source IP (172.16.1.5,
+   172.16.1.9, 172.16.1.14).
