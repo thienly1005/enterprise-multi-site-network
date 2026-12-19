@@ -1,0 +1,392 @@
+================================================================================
+ACL & ACCESS CONTROL VALIDATION RESULTS
+Scope:
+  1. Cisco IOS ACL Definitions, Bindings & Hit Counters (R1, R2)
+  2. Endpoint IP Inventory (VPCS, incl. DHCP across VPN on Remote Branch)
+  3. SSH Access Control Enforcement to OpenWrt Gateways (TCP/22)
+  4. Inter-VLAN Segmentation ACL: RESTRICT-USER-VLANS (block -> 10.1.50.0/24)
+  5. Post-Test Cisco ACL Hit Counters (R1, R2)
+================================================================================
+
+Summary Matrix:
+  Host          IP/MASK         Gateway     Target                  Test                Result
+  ------------  --------------  ----------  ----------------------  ------------------  -----------------------------------------
+  NetAdmin-PC   10.1.20.51/24   10.1.20.3   172.16.1.1 / 172.16.2.1 TCP/22 (SSH)        PASS - Allowed (Connect)
+  NetAd-RM-PC   10.2.20.11/24   10.2.20.1   172.16.1.1 / 172.16.2.1 TCP/22 (SSH)        PASS - Allowed (Connect)
+  Sales-PC      10.1.30.11/24   10.1.30.3   172.16.1.1 / 172.16.2.1 TCP/22 (SSH)        PASS - Denied (RST returned)
+  Shipping-PC   10.1.70.11/24   10.1.70.1   172.16.1.1 / 172.16.2.1 TCP/22 (SSH)        PASS - Denied (RST returned)
+  Sales-RM-PC   10.2.30.11/24   10.2.30.1   172.16.1.1 / 172.16.2.1 TCP/22 (SSH)        PASS - Denied (RST returned)
+  Sales-PC      10.1.30.11/24   10.1.30.3   10.1.50.11 (Accounting) ICMP (4 pkts)       PASS - Blocked (ICMP type 3, code 13)
+  Marketing-PC  10.1.40.11/24   10.1.40.3   10.1.50.11 (Accounting) ICMP (4 pkts)       PASS - Blocked (ICMP type 3, code 13)
+  Sales-PC      10.1.30.11/24   10.1.30.3   10.1.10.2 (HQ-SERVER)   ICMP (4 pkts)       PASS - Allowed (4/4 reply)
+  Sales-PC      10.1.30.11/24   10.1.30.3   10.1.40.11 (Marketing)  ICMP (4 pkts)       PASS - Allowed (4/4 reply)
+  NetAdmin-PC   10.1.20.51/24   10.1.20.3   10.1.50.11 (Accounting) ICMP (4 pkts)       PASS - Allowed (4/4 reply)
+  Accounting    10.1.50.11/24   10.1.50.3   10.1.10.2 (HQ-SERVER)   ICMP (4 pkts)       PASS - Allowed (4/4 reply)
+
+Cisco Counter Verification (RESTRICT-USER-VLANS):
+  - R2 (HSRP Active): deny 10.1.50.0/24 increased 0 -> 8 matches (4 Sales-PC + 4 Marketing-PC)
+                      permit ip any any increased 987 -> 3401 matches
+  - R1 (HSRP Standby): deny 10.1.50.0/24 stayed 0 matches (expected; traffic hit R2 Active)
+                       permit ip any any increased 811 -> 3100 matches
+
+
+=== 1. Cisco ACL Definitions, Bindings & Baseline Counters (Before Test) ===
+
+--- R2 ---
+R2#show access-lists
+Standard IP access list VTY-NETADMIN
+    10 permit 10.1.20.0, wildcard bits 0.0.0.255
+    20 permit 10.2.20.0, wildcard bits 0.0.0.255
+Extended IP access list RESTRICT-USER-VLANS
+    10 deny ip any 10.1.50.0 0.0.0.255
+    20 permit ip any any (987 matches)
+R2#show ip interface | include line protocol|Inbound access list|Outgoing access list
+Ethernet0/0 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/1 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2 is up, line protocol is up
+Ethernet0/2.20 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2.30 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2.40 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2.50 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2.60 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet1/0 is administratively down, line protocol is down
+Ethernet1/1 is administratively down, line protocol is down
+Ethernet1/2 is administratively down, line protocol is down
+Ethernet1/3 is administratively down, line protocol is down
+Serial2/0 is administratively down, line protocol is down
+Serial2/1 is administratively down, line protocol is down
+Serial2/2 is administratively down, line protocol is down
+Serial2/3 is administratively down, line protocol is down
+Serial3/0 is administratively down, line protocol is down
+Serial3/1 is administratively down, line protocol is down
+Serial3/2 is administratively down, line protocol is down
+Serial3/3 is administratively down, line protocol is down
+R2#show running-config | include access-class|ip access-group|snmp-server community
+ ip access-group RESTRICT-USER-VLANS in
+ ip access-group RESTRICT-USER-VLANS in
+ ip access-group RESTRICT-USER-VLANS in
+snmp-server community [REDACTED - SNMPv2c community] RO VTY-NETADMIN
+ access-class VTY-NETADMIN in
+
+--- R1 ---
+R1#show access-lists
+Standard IP access list VTY-NETADMIN
+    10 permit 10.1.20.0, wildcard bits 0.0.0.255
+    20 permit 10.2.20.0, wildcard bits 0.0.0.255
+Extended IP access list RESTRICT-USER-VLANS
+    10 deny ip any 10.1.50.0 0.0.0.255
+    20 permit ip any any (811 matches)
+R1#show ip interface | include line protocol|Inbound access list|Outgoing access list
+Ethernet0/0 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/1 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/2 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3 is up, line protocol is up
+Ethernet0/3.20 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3.30 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3.40 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3.50 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet0/3.60 is up, line protocol is up
+  Outgoing access list is not set
+Ethernet1/0 is administratively down, line protocol is down
+Ethernet1/1 is administratively down, line protocol is down
+Ethernet1/2 is administratively down, line protocol is down
+Ethernet1/3 is administratively down, line protocol is down
+Serial2/0 is administratively down, line protocol is down
+Serial2/1 is administratively down, line protocol is down
+Serial2/2 is administratively down, line protocol is down
+Serial2/3 is administratively down, line protocol is down
+Serial3/0 is administratively down, line protocol is down
+Serial3/1 is administratively down, line protocol is down
+Serial3/2 is administratively down, line protocol is down
+Serial3/3 is administratively down, line protocol is down
+R1#show running-config | include access-class|ip access-group|snmp-server community
+ ip access-group RESTRICT-USER-VLANS in
+ ip access-group RESTRICT-USER-VLANS in
+ ip access-group RESTRICT-USER-VLANS in
+snmp-server community [REDACTED - SNMPv2c community] RO VTY-NETADMIN
+ access-class VTY-NETADMIN in
+
+Note: Cisco IOS prints "Inbound  access list" with two spaces after "Inbound",
+so the single-space include filter matched only "Outgoing access list". The
+3 inbound bindings per router are confirmed via "show running-config".
+
+
+=== 2. Endpoint IP Verification (VPCS) ===
+
+NetAdmin-PC> show ip
+
+NAME        : NetAdmin-PC[1]
+IP/MASK     : 10.1.20.51/24
+GATEWAY     : 10.1.20.3
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.10
+DHCP LEASE  : 86374, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:02
+LPORT       : 20086
+RHOST:PORT  : 127.0.0.1:20087
+MTU         : 1500
+
+Sales-PC> show ip
+
+NAME        : Sales-PC[1]
+IP/MASK     : 10.1.30.11/24
+GATEWAY     : 10.1.30.3
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.6
+DHCP LEASE  : 86384, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:03
+LPORT       : 20088
+RHOST:PORT  : 127.0.0.1:20089
+MTU         : 1500
+
+Marketing-PC> show ip
+
+NAME        : Marketing-PC[1]
+IP/MASK     : 10.1.40.11/24
+GATEWAY     : 10.1.40.3
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.10
+DHCP LEASE  : 85609, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:04
+LPORT       : 20090
+RHOST:PORT  : 127.0.0.1:20091
+MTU         : 1500
+
+Accounting> show ip
+
+NAME        : Accounting[1]
+IP/MASK     : 10.1.50.11/24
+GATEWAY     : 10.1.50.3
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.6
+DHCP LEASE  : 84575, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:05
+LPORT       : 20092
+RHOST:PORT  : 127.0.0.1:20093
+MTU         : 1500
+
+Shipping-PC> show ip
+
+NAME        : Shipping-PC[1]
+IP/MASK     : 10.1.70.11/24
+GATEWAY     : 10.1.70.1
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.6
+DHCP LEASE  : 86388, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:00
+LPORT       : 20082
+RHOST:PORT  : 127.0.0.1:20083
+MTU         : 1500
+
+NetAd-RM-PC> show ip
+
+NAME        : NetAd-RM-PC[1]
+IP/MASK     : 10.2.20.11/24
+GATEWAY     : 10.2.20.1
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.2
+DHCP LEASE  : 86181, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:09
+LPORT       : 20100
+RHOST:PORT  : 127.0.0.1:20101
+MTU         : 1500
+
+Sales-RM-PC> show ip
+
+NAME        : Sales-RM-PC[1]
+IP/MASK     : 10.2.30.11/24
+GATEWAY     : 10.2.30.1
+DNS         : 10.1.10.2
+DHCP SERVER : 172.16.1.2
+DHCP LEASE  : 86390, 86400/43200/75600
+DOMAIN NAME : corp.local
+MAC         : 00:50:79:66:68:08
+LPORT       : 20098
+RHOST:PORT  : 127.0.0.1:20099
+MTU         : 1500
+
+
+=== 3. SSH Access Control Enforcement (OpenWrt Gateways, TCP/22) ===
+Targets: 172.16.1.1 (OPENWRT-MAIN-LAN), 172.16.2.1 (OPENWRT-REMOTE-LAN)
+
+--- ALLOWED: HQ NetAdmin (10.1.20.51) ---
+NetAdmin-PC> ping 172.16.1.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.1.1 seq=1 ttl=62 time=41.839 ms
+SendData  22@172.16.1.1 seq=1 ttl=62 time=28.184 ms
+Close     22@172.16.1.1 timeout(88.111ms)
+Connect   22@172.16.1.1 seq=2 ttl=62 time=13.164 ms
+SendData  22@172.16.1.1 seq=2 ttl=62 time=13.164 ms
+Close     22@172.16.1.1 timeout(72.308ms)
+Connect   22@172.16.1.1 seq=3 ttl=62 time=16.327 ms
+SendData  22@172.16.1.1 seq=3 ttl=62 time=20.111 ms
+Close     22@172.16.1.1 timeout(73.623ms)
+
+NetAdmin-PC> ping 172.16.2.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.2.1 seq=1 ttl=61 time=74.549 ms
+SendData  22@172.16.2.1 seq=1 ttl=61 time=40.263 ms
+Close     22@172.16.2.1 timeout(139.990ms)
+Connect   22@172.16.2.1 seq=2 ttl=61 time=24.607 ms
+SendData  22@172.16.2.1 seq=2 ttl=61 time=35.049 ms
+Close     22@172.16.2.1 timeout(74.454ms)
+Connect   22@172.16.2.1 seq=3 ttl=61 time=21.129 ms
+SendData  22@172.16.2.1 seq=3 ttl=61 time=19.298 ms
+Close     22@172.16.2.1 timeout(64.565ms)
+
+--- ALLOWED: Remote NetAdmin (10.2.20.11) ---
+NetAd-RM-PC> ping 172.16.1.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.1.1 seq=1 ttl=62 time=28.229 ms
+SendData  22@172.16.1.1 seq=1 ttl=62 time=28.753 ms
+Close     22@172.16.1.1 timeout(136.043ms)
+Connect   22@172.16.1.1 seq=2 ttl=62 time=30.498 ms
+SendData  22@172.16.1.1 seq=2 ttl=62 time=31.714 ms
+Close     22@172.16.1.1 timeout(50.577ms)
+Connect   22@172.16.1.1 seq=3 ttl=62 time=20.385 ms
+SendData  22@172.16.1.1 seq=3 ttl=62 time=19.814 ms
+Close     22@172.16.1.1 timeout(59.767ms)
+
+NetAd-RM-PC> ping 172.16.2.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.2.1 seq=1 ttl=63 time=10.321 ms
+SendData  22@172.16.2.1 seq=1 ttl=63 time=9.745 ms
+Close     22@172.16.2.1 timeout(106.816ms)
+Connect   22@172.16.2.1 seq=2 ttl=63 time=8.861 ms
+SendData  22@172.16.2.1 seq=2 ttl=63 time=7.977 ms
+Close     22@172.16.2.1 timeout(61.295ms)
+Connect   22@172.16.2.1 seq=3 ttl=63 time=8.602 ms
+SendData  22@172.16.2.1 seq=3 ttl=63 time=12.004 ms
+Close     22@172.16.2.1 timeout(50.916ms)
+
+--- DENIED: HQ User (Sales-PC, 10.1.30.11) ---
+Sales-PC> ping 172.16.1.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Sales-PC> ping 172.16.2.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+--- DENIED: Warehouse (Shipping-PC, 10.1.70.11) ---
+Shipping-PC> ping 172.16.1.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Shipping-PC> ping 172.16.2.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+--- DENIED: Remote User (Sales-RM-PC, 10.2.30.11) ---
+Sales-RM-PC> ping 172.16.1.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+Connect   22@172.16.1.1 RST returned
+
+Sales-RM-PC> ping 172.16.2.1 -P 6 -p 22 -c 3
+
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+Connect   22@172.16.2.1 RST returned
+
+
+=== 4. Inter-VLAN ACL Enforcement (RESTRICT-USER-VLANS -> Accounting 10.1.50.0/24) ===
+
+--- BLOCKED: Sales-PC (10.1.30.11) -> Accounting (10.1.50.11) ---
+Sales-PC> ping 10.1.50.11 -c 4
+
+*10.1.30.1 icmp_seq=1 ttl=255 time=5.591 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.30.1 icmp_seq=2 ttl=255 time=4.411 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.30.1 icmp_seq=3 ttl=255 time=4.106 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.30.1 icmp_seq=4 ttl=255 time=3.938 ms (ICMP type:3, code:13, Communication administratively prohibited)
+
+--- BLOCKED: Marketing-PC (10.1.40.11) -> Accounting (10.1.50.11) ---
+Marketing-PC> ping 10.1.50.11 -c 4
+
+*10.1.40.1 icmp_seq=1 ttl=255 time=5.953 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.40.1 icmp_seq=2 ttl=255 time=6.072 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.40.1 icmp_seq=3 ttl=255 time=5.639 ms (ICMP type:3, code:13, Communication administratively prohibited)
+*10.1.40.1 icmp_seq=4 ttl=255 time=6.345 ms (ICMP type:3, code:13, Communication administratively prohibited)
+
+--- ALLOWED: Sales-PC -> HQ-SERVER (10.1.10.2) & Marketing-PC (10.1.40.11) ---
+Sales-PC> ping 10.1.10.2 -c 4
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=61 time=9.311 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=61 time=8.699 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=61 time=11.034 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=61 time=14.410 ms
+
+Sales-PC> ping 10.1.40.11 -c 4
+
+84 bytes from 10.1.40.11 icmp_seq=1 ttl=63 time=13.472 ms
+84 bytes from 10.1.40.11 icmp_seq=2 ttl=63 time=9.666 ms
+84 bytes from 10.1.40.11 icmp_seq=3 ttl=63 time=10.586 ms
+84 bytes from 10.1.40.11 icmp_seq=4 ttl=63 time=7.522 ms
+
+--- ALLOWED: NetAdmin-PC (10.1.20.51) -> Accounting (10.1.50.11) ---
+NetAdmin-PC> ping 10.1.50.11 -c 4
+
+84 bytes from 10.1.50.11 icmp_seq=1 ttl=63 time=19.975 ms
+84 bytes from 10.1.50.11 icmp_seq=2 ttl=63 time=8.532 ms
+84 bytes from 10.1.50.11 icmp_seq=3 ttl=63 time=10.742 ms
+84 bytes from 10.1.50.11 icmp_seq=4 ttl=63 time=9.312 ms
+
+--- ALLOWED: Accounting (10.1.50.11) -> HQ-SERVER (10.1.10.2) ---
+Accounting> ping 10.1.10.2 -c 4
+
+84 bytes from 10.1.10.2 icmp_seq=1 ttl=61 time=15.535 ms
+84 bytes from 10.1.10.2 icmp_seq=2 ttl=61 time=6.919 ms
+84 bytes from 10.1.10.2 icmp_seq=3 ttl=61 time=9.680 ms
+84 bytes from 10.1.10.2 icmp_seq=4 ttl=61 time=10.279 ms
+
+
+=== 5. Cisco ACL Hit Counters (After Test) ===
+
+--- R2 ---
+R2#show access-lists
+Standard IP access list VTY-NETADMIN
+    10 permit 10.1.20.0, wildcard bits 0.0.0.255
+    20 permit 10.2.20.0, wildcard bits 0.0.0.255
+Extended IP access list RESTRICT-USER-VLANS
+    10 deny ip any 10.1.50.0 0.0.0.255 (8 matches)
+    20 permit ip any any (3401 matches)
+
+--- R1 ---
+R1#show access-lists
+Standard IP access list VTY-NETADMIN
+    10 permit 10.1.20.0, wildcard bits 0.0.0.255
+    20 permit 10.2.20.0, wildcard bits 0.0.0.255
+Extended IP access list RESTRICT-USER-VLANS
+    10 deny ip any 10.1.50.0 0.0.0.255
+    20 permit ip any any (3100 matches)

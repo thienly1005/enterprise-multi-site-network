@@ -7,11 +7,18 @@ config defaults
 config zone
         option name 'lan'
         list network 'lan'
-        option input 'ACCEPT'
+        option input 'REJECT'
         option output 'ACCEPT'
         option forward 'ACCEPT'
         list device 'eth0'
-        list device 'eth0'
+
+config rule
+        option name 'Allow-Ping-From-LAN'
+        option src 'lan'
+        option proto 'icmp'
+        option icmp_type 'echo-request'
+        option family 'ipv4'
+        option target 'ACCEPT'
 
 config zone
         option name 'wan'

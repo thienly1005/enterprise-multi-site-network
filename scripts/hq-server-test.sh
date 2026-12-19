@@ -26,6 +26,8 @@ Remote-VLAN70:10.2.70.1
 Ship-RM-PC:10.2.70.10
 "
 
+failures=0
+
 echo "=== 1. Layer 3, HSRP & Cross-VPN Reachability ==="
 for item in $TARGETS; do
     name="${item%%:*}"
@@ -35,6 +37,7 @@ for item in $TARGETS; do
         echo "OK"
     else
         echo "FAILED"
+        failures=$((failures + 1))
     fi
 done
 
@@ -46,6 +49,7 @@ for domain in hq-server.corp.local web.corp.local edge.corp.local openwrt-main.c
         echo "OK"
     else
         echo "FAILED"
+        failures=$((failures + 1))
     fi
 done
 
@@ -56,11 +60,33 @@ if wget -qO- http://web.corp.local >/dev/null 2>&1; then
     echo "OK"
 else
     echo "FAILED"
+    failures=$((failures + 1))
 fi
 
-printf "Syslog Directory (/var/log/cisco)  ... "
-if [ -d /var/log/cisco ] && [ -n "$(ls -A /var/log/cisco 2>/dev/null)" ]; then
-    echo "OK ($(ls -1 /var/log/cisco | wc -l) log file(s) active)"
+printf "Syslog delivery (/var/log/cisco)   ... "
+marker="hq-server-test-$(date +%s)-$$"
+if command -v logger >/dev/null 2>&1 && logger -t hq-server-test "$marker"; then
+    attempt=0
+    while [ "$attempt" -lt 5 ]; do
+        if grep -R -F "$marker" /var/log/cisco/ >/dev/null 2>&1; then
+            echo "OK (fresh local event received)"
+            break
+        fi
+        sleep 1
+        attempt=$((attempt + 1))
+    done
+    if [ "$attempt" -eq 5 ]; then
+        echo "FAILED (fresh local event not received)"
+        failures=$((failures + 1))
+    fi
 else
-    echo "WARNING (No log files received yet)"
+    echo "FAILED (logger unavailable or failed)"
+    failures=$((failures + 1))
 fi
+
+if [ "$failures" -gt 0 ]; then
+    printf 'Validation failed: %s check(s) did not pass.\n' "$failures"
+    exit 1
+fi
+
+echo "Validation passed."

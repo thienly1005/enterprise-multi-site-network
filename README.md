@@ -39,7 +39,7 @@ A multi-site enterprise network built in GNS3, demonstrating scalable campus and
 
 ### 1.1 Network Purpose and Scope
 
-This project demonstrates a multi-site enterprise network architecture engineered for segmentation, high availability, and defense-in-depth security. The implementation combines hierarchical VLAN segmentation, LACP EtherChannel aggregation, Rapid PVST+ load balancing, OSPF dynamic routing, and HSRP first-hop redundancy with upstream interface tracking on Cisco IOS platforms. At the network perimeter, dual OpenWrt gateways establish a policy-based IKEv2/IPsec Site-to-Site VPN tunnel using strongSwan (`swanctl`) and enforce granular `fw4` (`nftables`) firewall rules, while a containerized Alpine Linux server (`HQ-Server`) provides centralized DNS, internal HTTP, and Syslog aggregation across both headquarters and branch locations.
+This project demonstrates a multi-site enterprise network architecture engineered for segmentation, high availability, and defense-in-depth security. The implementation combines hierarchical VLAN segmentation, LACP EtherChannel aggregation, Rapid PVST+ with a preferred root bridge on `SW-FLOOR-1`, OSPF dynamic routing, and HSRP first-hop redundancy with upstream interface tracking on Cisco IOS platforms. At the network perimeter, dual OpenWrt gateways establish a policy-based IKEv2/IPsec Site-to-Site VPN tunnel using strongSwan (`swanctl`) and enforce granular `fw4` (`nftables`) firewall rules, while a containerized Alpine Linux server (`HQ-Server`) provides centralized DNS, internal HTTP, and Syslog aggregation across both headquarters and branch locations.
 
 Built and validated inside GNS3, this project mirrors real-world enterprise network engineering practices across routing, switching, Linux gateway administration, centralized service delivery, and structured operational documentation.
 
@@ -51,12 +51,12 @@ This section highlights the core networking, security, and systems administratio
 
 - Variable Length Subnet Masking (VLSM) with `/30` point-to-point transit links, `/32` management loopbacks, and `/24` departmental VLANs
 - Single-area Open Shortest Path First (OSPF Process `271`, Area `0`) with cost manipulation and `default-information originate`
-- Hot Standby Router Protocol version 2 (HSRPv2) with MD5/plaintext authentication, preemption, and Enhanced Object Tracking (`track 1`)
+- Hot Standby Router Protocol version 2 (HSRPv2) with preemption and Enhanced Object Tracking (`track 1`)
 - Inter-VLAN routing via 802.1Q router-on-a-stick subinterfaces (`R1`, `R2`) and Layer 3 Switched Virtual Interfaces (`SW-EDGE`, `SW-WAREHOUSE`, `SW-REMOTE`)
 - Layer 2 access and 802.1Q trunking with dedicated native/parking VLAN (`VLAN 99`)
 - VLAN Trunking Protocol (VTP) set to `transparent` mode across all switches for safe local VLAN management
 - EtherChannel with LACP (`active` mode) across distribution/floor switches (`Po1`, `Po2`, `Po3`)
-- Rapid PVST+ with per-VLAN primary and secondary root bridge placement to align Layer 2 forwarding with Layer 3 HSRP active gateways
+- Rapid PVST+ with `SW-FLOOR-1` configured as root and `SW-FLOOR-2` as the secondary root for VLANs 20–60
 
 #### Security
 
@@ -66,6 +66,10 @@ This section highlights the core networking, security, and systems administratio
 - Unused switchports administratively shut down and parked in `VLAN 99` (`BLACKHOLE`)
 - SSH version 2 enforced with AES-CTR ciphers and VTY/firewall ACLs restricting administrative access exclusively to NetAdmin subnets (`10.1.20.0/24` and `10.2.20.0/24`)
 - Disabling of legacy and unnecessary services (Telnet, HTTP/HTTPS management servers, CDP, DTP)
+
+> **Credential handling:** Public device configs intentionally omit Cisco local-user hashes, HSRP authentication strings, SNMPv2c communities, and the IPsec pre-shared key. Create unique local credentials before enabling management access, and add a fresh matching PSK locally on both VPN gateways before loading the tunnel. Previously published credentials must be treated as exposed and rotated; removing them from the current files does not remove them from Git history. Do not commit replacement credentials.
+
+The `swanctl.conf` files contain connection parameters only. Before loading them, provision a newly generated matching PSK in each gateway's local `secrets` section (with the local and remote IDs appropriate to that gateway), then load credentials and connections with `swanctl`. Do not add the PSK to these tracked files.
 
 #### Network Services
 
@@ -107,7 +111,7 @@ The following virtual appliances and container images were used in the GNS3 simu
 | Device Type       | GNS3 Appliance       | Platform / Type | OS / Image Version                                           |
 |-------------------|----------------------|:---------------:|--------------------------------------------------------------|
 | Router            | Cisco IOU L3         | IOU             | `i86bi_linux-adventerprisek9-ms.156-3.M3a.bin` (IOS 15.6)    |
-| Switch            | Cisco IOU L2         | IOU             | `i86bi_linux_12-adventerprisek9-ms.SSA.high_iron_20190423.bin` (IOS 15.2) |
+| Switch            | Cisco IOU L2         | IOU             | `i86bi_linux_l2-adventerprisek9-ms.SSA.high_iron_20190423.bin` (IOS 15.2) |
 | WAN / INET Switch | GNS3 Ethernet Switch | Built-in        | Layer 2 Switching Fabric (`SW-CLOUD`, `SW-INET`)             |
 | VPN Gateway       | OpenWrt              | QEMU            | OpenWrt with strongSwan (`swanctl`) & `fw4` (`nftables`)     |
 | Services Server   | Alpine Linux         | Docker          | Alpine Linux (`dnsmasq`, `nginx`, `rsyslog`)                 |
@@ -226,8 +230,8 @@ The **Edge Site** acts as the boundary between the Main Site internal fabric, th
 
 - **Role:** Primary security perimeter for the Main Site, terminating the IKEv2 Site-to-Site IPsec VPN tunnel to the Remote Site and performing outbound NAT/PAT for internet traffic.
 - **Key Features:**
-  - **Policy-Based IKEv2 VPN (`swanctl`):** Establishes connection `hq-to-branch` (`start_action = start`, `unique = replace`) with `192.168.206.20` using Pre-Shared Key (PSK) authentication, `aes256-sha256-ecp384` (fallback `modp2048`), and Dead Peer Detection (`dpd_delay = 30s`, `dpd_action = restart`). Protects traffic selectors `10.1.0.0/16, 172.16.1.0/24` $\leftrightarrow$ `10.2.0.0/16, 172.16.2.0/24`.
-  - **Stateful Firewall (`fw4` / `nftables`):** Default `wan` zone policy is locked down (`input = REJECT`, `forward = DROP`), explicitly permitting UDP ports `500` and `4500` (`Allow-IPsec-IKE`) and protocol `esp` (`Allow-IPsec-ESP-In`).
+  - **Policy-Based IKEv2 VPN (`swanctl`):** Establishes connection `hq-to-branch` (`start_action = start`, `unique = replace`) with `192.168.206.20` using a locally provisioned Pre-Shared Key (PSK), explicit AES-256/SHA-256/ECP-384 or MODP-2048 proposals, and Dead Peer Detection (`dpd_delay = 30s`, `dpd_action = restart`). The committed config contains no PSK. It protects traffic selectors `10.1.0.0/16, 172.16.1.0/24` $\leftrightarrow$ `10.2.0.0/16, 172.16.2.0/24`.
+  - **Stateful Firewall (`fw4` / `nftables`):** The `wan` zone rejects unsolicited input and drops forwarding by default. The `lan` zone also rejects local input except explicitly allowed services; the config permits SSH from NetAdmin subnets and ICMP echo for the documented reachability checks.
   - **NAT Exemption & Outbound Masquerading:** Outbound internet traffic on `eth2` (`wan_inet`) is masqueraded, while explicit NAT exemption rules (`Exempt-NAT-Branch-LAN` and `Exempt-NAT-Branch-Transit`) bypass masquerading for destination prefixes `10.2.0.0/16` and `172.16.2.0/24` so packets match the IPsec security policy unmodified.
   - **Static Return Routing:** Static routes point `10.1.0.0/16` and `172.16.1.0/24` to `EDGE` (`172.16.1.2`).
 - **Connectivity:**
@@ -260,10 +264,10 @@ The **Main Site** supports departmental user access across three floors (`SW-FLO
     - `Port-channel 2`: `SW-FLOOR-1` (`Et1/0-1`) $\leftrightarrow$ `SW-FLOOR-3` (`Et0/0-1`)
     - `Port-channel 3`: `SW-FLOOR-2` (`Et0/2-3`) $\leftrightarrow$ `SW-FLOOR-3` (`Et0/2-3`)
   - **VTP Transparent Mode:** All switches run `vtp mode transparent` with local VLAN definitions (`20`, `30`, `40`, `50`, `60`, and `99`).
-  - **Rapid PVST+ Root Bridge Load Balancing:**
-    - `SW-FLOOR-1`: Primary root (`24576`) for VLANs `20, 30`; secondary root (`28672`) for VLAN `60`.
-    - `SW-FLOOR-2`: Primary root (`24576`) for VLANs `40, 50`; secondary root (`28672`) for VLANs `20, 30`.
-    - `SW-FLOOR-3`: Primary root (`24576`) for VLAN `60`; secondary root (`28672`) for VLANs `40, 50`.
+  - **Rapid PVST+ Root Bridge Priorities:**
+    - `SW-FLOOR-1`: Configured priority `24576` for VLANs `20, 30, 40, 50, 60` (preferred root).
+    - `SW-FLOOR-2`: Configured priority `28672` for VLANs `20, 30, 40, 50, 60` (backup root).
+    - `SW-FLOOR-3`: No explicit per-VLAN priority; it uses the platform default and is not configured as a primary or secondary root.
   - **Out-of-Band Management SVI:** Each switch hosts a management interface in VLAN 20 (`10.1.20.11`–`.13`) with default gateway `10.1.20.3`.
 - **Connectivity:**
   - End-user hosts connect to access ports (`NetAdmin-PC` on `SW-FLOOR-1 Et1/2`, `Sales-PC` on `SW-FLOOR-1 Et1/3`, `Marketing-PC` on `SW-FLOOR-2 Et1/0`, `Accounting-PC` on `SW-FLOOR-2 Et1/1`, `Management-PC` on `SW-FLOOR-3 Et1/0`).
@@ -273,7 +277,7 @@ The **Main Site** supports departmental user access across three floors (`SW-FLO
 
 - **Role:** Provide redundant inter-VLAN routing for VLANs `20`–`60` and dual-homed transit to `EDGE` and `SW-WAREHOUSE`.
 - **Key Features:**
-  - **HSRPv2 First-Hop Redundancy (`standby 1`):** Configured across subinterfaces `.20`–`.60` with authentication string `cisco123` and virtual IPs `10.1.20.3`–`10.1.60.3`.
+  - **HSRPv2 First-Hop Redundancy (`standby 1`):** Configured across subinterfaces `.20`–`.60` with virtual IPs `10.1.20.3`–`10.1.60.3`. Public templates omit HSRP authentication; provision matching authentication locally on both peers if required.
   - **Active/Standby Election & Uplink Tracking:** `R2` is configured as the active gateway (`priority 150`, `preempt`) and monitors its upstream link to `EDGE` via Enhanced Object Tracking (`track 1 interface Ethernet0/0 line-protocol`, `decrement 60`), automatically lowering priority to `90` so `R1` (`priority 100`) assumes active forwarding upon uplink loss.
   - **Symmetric OSPF Cost Engineering:** `R2` subinterfaces use `ip ospf cost 10` (preferred return path for active HSRP VLANs `20`–`60`), while `R1` uses `ip ospf cost 10` on `Ethernet0/2` toward `SW-WAREHOUSE` (preferred path for Warehouse VLANs `70`–`80`).
   - **DHCP Relay:** All subinterfaces forward client DHCP broadcasts to `EDGE` (`ip helper-address 10.1.255.1`).
@@ -292,7 +296,7 @@ The **Main Site** supports departmental user access across three floors (`SW-FLO
   - **Internal DNS (`dnsmasq`):** Authoritative for the `corp.local` domain (`hq-server.corp.local`, `web.corp.local`, `dns.corp.local`, `syslog.corp.local`, `edge.corp.local`, `openwrt-main.corp.local`, `openwrt-remote.corp.local`) and forwards external queries to `8.8.8.8` and `1.1.1.1`.
   - **Internal Web Portal (`nginx`):** Serves internal web content on TCP port `80` (`http://web.corp.local`).
   - **Centralized Syslog (`rsyslog`):** Listens on UDP port `514` (`imudp`) and writes per-host logs dynamically to `/var/log/cisco/%HOSTNAME%.log`.
-  - **Container Persistence:** Configurations and web assets are stored in `/etc/network/services/` and automatically initialized on container boot via `post-up` hooks in `/etc/network/interfaces`.
+  - **Container Persistence:** Copy the tracked `configs/HQ-SERVER/www/index.html` to `/etc/network/services/www/index.html` along with the other service configs; `post-up` hooks in `/etc/network/interfaces` initialize the services on container boot.
 
 ### 3.4 Warehouse
 
@@ -333,10 +337,12 @@ Security controls applied across Cisco IOS and OpenWrt devices include:
   - Standard ACL `VTY-NETADMIN` restricts VTY access exclusively to `10.1.20.0/24` and `10.2.20.0/24`.
   - OpenWrt firewalls (`OPENWRT-MAIN` and `OPENWRT-REMOTE`) permit TCP port `22` (SSH) solely from `10.1.20.0/24` and `10.2.20.0/24` (`Allow-SSH-NetAdmin-LAN`, `Allow-SSH-NetAdmin-VPN`) and actively reject SSH attempts from all other internal VLANs (`Block-SSH-Other-VLANs`).
   - Cisco Discovery Protocol (`no cdp run`) and DNS lookup (`no ip domain-lookup`) are disabled globally.
+  - The public configs omit local Cisco admin accounts and SNMP communities. Create local admin accounts before using SSH; SNMPv2c is not enabled in these sanitized templates.
+- **Inter-VLAN ACL:** `RESTRICT-USER-VLANS` is attached inbound on VLANs 30, 40, and 60 on both `R1` and `R2`. It denies IP traffic from those source VLANs to `10.1.50.0/24` and permits other IP traffic. This is a stateless IPv4 ACL and does not cover every source VLAN. The captured tests cover selected denied and permitted paths; see [results/acl-validation.txt](results/acl-validation.txt). They do not prove every possible source/destination path.
 
 > [!NOTE]
 > For lab demonstration and troubleshooting convenience, the following non-production settings are present in the device configurations:
-> - Console and auxiliary lines use `privilege level 15` and `exec-timeout 0 0` without local login prompts.
+> - Console and auxiliary lines use `privilege level 15` and `exec-timeout 0 0` without local login prompts. VTY sessions use a 10-minute idle timeout; the sanitized configs require a locally provisioned admin account.
 > - `SW-FLOOR-1` serves as a single Layer 2 aggregation point connecting `SW-FLOOR-2` and `SW-FLOOR-3` to routers `R1` and `R2`; in a production deployment, `SW-FLOOR-2` and `SW-FLOOR-3` would be dual-homed directly to the distribution routers to eliminate a single point of failure.
 
 ### 3.7 WAN and External Connectivity Simulation
@@ -347,6 +353,8 @@ Security controls applied across Cisco IOS and OpenWrt devices include:
 ## 4. Testing and Validation
 
 This section documents the verification procedures used to validate end-to-end connectivity, OSPF convergence, HSRP failover, and firewall/VPN security enforcement.
+
+Files under `results/` are captured lab outputs, not regenerated artifacts. Some predate the current sanitized and hardened configuration templates. Historical output is retained as evidence of the earlier run; secret values have been redacted where necessary. Re-run the relevant scenario to claim validation of a current configuration change.
 
 ### 4.1 Internal Host and Cross-VPN Connectivity
 
@@ -402,14 +410,16 @@ ping 10.1.10.2 -t
 #### Validation Steps
 
 1. Verify `R2` holds `Active` state (`Priority 150`, `Track object 1 state Up decrement 60`) and `R1` holds `Standby` state (`Priority 100`) for HSRP Group `1` across VLANs `20`–`60`.
-2. Initiate continuous ICMP echo requests (`ping 10.1.10.2 -t`) from `NetAdmin-PC` (`10.1.20.10`, gateway `10.1.20.3`).
+2. Initiate continuous ICMP echo requests (`ping 10.1.10.2 -t`) from `NetAdmin-PC` (`10.1.20.51`, gateway `10.1.20.3`).
 3. Administratively shut down `Ethernet0/0` on `R2` to trigger `track 1` (`Up -> Down`), reducing `R2` priority from `150` to `90` and causing `R1` to preemptively take over as `Active` with minimal packet loss (2–3 ICMP timeouts during failover).
-4. Re-enable `Ethernet0/0` on `R2` (`no shutdown`) and verify `R2` reclaims `Active` status.
+4. Re-enable `Ethernet0/0` on `R2` (`no shutdown`) and verify `R2` reclaims `Active` status; the recovery transitions and final states are included in [results/hsrp-r2-down.txt](results/hsrp-r2-down.txt).
 
 #### Results
 
 - [results/hsrp-baseline.txt](results/hsrp-baseline.txt)
 - [results/hsrp-r2-down.txt](results/hsrp-r2-down.txt)
+
+> **Evidence caveat:** `hsrp-baseline.txt` currently shows both R1 and R2 as Active in separate outputs without timestamps establishing a common snapshot. Do not treat those two outputs as a consistent simultaneous baseline; the failover/recovery sequence is recorded in `hsrp-r2-down.txt`.
 
 ### 4.4 IPsec VPN and Firewall ACL Validation
 
@@ -428,19 +438,22 @@ ping 172.16.2.1 -P 6 -p 22
 
 # On HQ-Server
 nslookup web.corp.local 127.0.0.1
-wget -qO- [http://web.corp.local](http://web.corp.local)
+wget -qO- http://web.corp.local
 ls -lh /var/log/cisco/
 ```
 
 #### Validation Outcomes
 
 - `swanctl --list-sas` confirms a single established IKEv2 SA (`ESTABLISHED`) and installed ESP child SA (`INSTALLED, TUNNEL`) with bidirectional packet counters incrementing.
-- TCP port `22` probes from `NetAdmin-PC` (`10.1.20.10`) succeed (`Connect 22@172.16.1.1` and `Connect 22@172.16.2.1`), while probes from `Sales-PC` (`10.1.30.11`) are explicitly rejected (`RST returned`).
-- `HQ-Server` resolves internal `corp.local` records via `dnsmasq`, serves HTTP responses via `nginx`, and stores incoming Syslog streams in `/var/log/cisco/`.
+- TCP/22 probes from `NetAdmin-PC` (`10.1.20.51`) reach both gateways; VPCS reports a timeout when closing its probe, so this evidence does not establish a successful SSH login. Probes from `Sales-PC` (`10.1.30.11`) receive `RST returned`.
+- `RESTRICT-USER-VLANS` denies the tested Sales-PC and Marketing-PC pings to Accounting and permits the tested NetAdmin-to-Accounting and Sales-PC-to-server/Marketing paths. The R2 deny counter increases by eight matches; see [results/acl-validation.txt](results/acl-validation.txt). TCP/22 results show reachability or rejection only, not successful SSH authentication.
+- `HQ-Server` resolves internal `corp.local` records via `dnsmasq`, serves HTTP via `nginx`, and receives Syslog from both OpenWrt gateways and R1/R2/EDGE; see [results/syslog-validation.txt](results/syslog-validation.txt). That capture includes manual runtime changes: `logging trap notifications` on R1/R2/EDGE, while tracked Cisco configs still specify `logging trap warnings`. It also captures `/var/log/cisco/` as mode `777`, whereas the tracked HQ-Server startup config sets mode `750`. Therefore, the capture proves log delivery after the documented runtime steps, not that the checked-in configuration produces the same trap level or directory permissions.
 
 #### Results
 
 - [results/vpn-firewall-validation.txt](results/vpn-firewall-validation.txt)
+- [results/acl-validation.txt](results/acl-validation.txt)
+- [results/syslog-validation.txt](results/syslog-validation.txt)
 
 ## Appendices
 
