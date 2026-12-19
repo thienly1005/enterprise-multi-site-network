@@ -56,7 +56,7 @@ This section highlights the core networking, security, and systems administratio
 - Layer 2 access and 802.1Q trunking with dedicated native/parking VLAN (`VLAN 99`)
 - VLAN Trunking Protocol (VTP) set to `transparent` mode across all switches for safe local VLAN management
 - EtherChannel with LACP (`active` mode) across distribution/floor switches (`Po1`, `Po2`, `Po3`)
-- Rapid PVST+ with `SW-FLOOR-1` configured as preferred root and `SW-FLOOR-2` as backup for VLANs 20–60, aligning Layer 2 forwarding with Layer 3 HSRP gateways
+- Rapid PVST+ with `SW-FLOOR-1` configured as root and `SW-FLOOR-2` as the secondary root for VLANs 20–60
 
 #### Security
 
