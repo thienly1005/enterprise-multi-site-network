@@ -111,7 +111,7 @@ The following virtual appliances and container images were used in the GNS3 simu
 | Device Type       | GNS3 Appliance       | Platform / Type | OS / Image Version                                           |
 |-------------------|----------------------|:---------------:|--------------------------------------------------------------|
 | Router            | Cisco IOU L3         | IOU             | `i86bi_linux-adventerprisek9-ms.156-3.M3a.bin` (IOS 15.6)    |
-| Switch            | Cisco IOU L2         | IOU             | `i86bi_linux_12-adventerprisek9-ms.SSA.high_iron_20190423.bin` (IOS 15.2) |
+| Switch            | Cisco IOU L2         | IOU             | `i86bi_linux_l2-adventerprisek9-ms.SSA.high_iron_20190423.bin` (IOS 15.2) |
 | WAN / INET Switch | GNS3 Ethernet Switch | Built-in        | Layer 2 Switching Fabric (`SW-CLOUD`, `SW-INET`)             |
 | VPN Gateway       | OpenWrt              | QEMU            | OpenWrt with strongSwan (`swanctl`) & `fw4` (`nftables`)     |
 | Services Server   | Alpine Linux         | Docker          | Alpine Linux (`dnsmasq`, `nginx`, `rsyslog`)                 |
