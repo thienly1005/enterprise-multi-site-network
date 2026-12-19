@@ -1,4 +1,3 @@
-=== FILE: interfaces ===
 auto lo
 iface lo inet loopback
 
