@@ -76,7 +76,7 @@ Ethernet0/2.20 - Group 1 (version 2)
     Local virtual MAC address is 0000.0c9f.f001 (v2 default)
   Hello time 3 sec, hold time 10 sec
     Next hello sent in 0.336 secs
-  Authentication text, string "cisco123"
+  Authentication text, string "[REDACTED - legacy capture]"
   Preemption enabled
   Active router is 10.1.20.2, priority 100 (expires in 10.432 sec)
     MAC address is aabb.cc00.0230
@@ -92,7 +92,7 @@ Ethernet0/2.30 - Group 1 (version 2)
     Local virtual MAC address is 0000.0c9f.f001 (v2 default)
   Hello time 3 sec, hold time 10 sec
     Next hello sent in 2.144 secs
-  Authentication text, string "cisco123"
+  Authentication text, string "[REDACTED - legacy capture]"
   Preemption enabled
   Active router is 10.1.30.2, priority 100 (expires in 9.408 sec)
     MAC address is aabb.cc00.0230
@@ -108,7 +108,7 @@ Ethernet0/2.40 - Group 1 (version 2)
     Local virtual MAC address is 0000.0c9f.f001 (v2 default)
   Hello time 3 sec, hold time 10 sec
     Next hello sent in 0.896 secs
-  Authentication text, string "cisco123"
+  Authentication text, string "[REDACTED - legacy capture]"
   Preemption enabled
   Active router is 10.1.40.2, priority 100 (expires in 9.104 sec)
     MAC address is aabb.cc00.0230
@@ -124,7 +124,7 @@ Ethernet0/2.50 - Group 1 (version 2)
     Local virtual MAC address is 0000.0c9f.f001 (v2 default)
   Hello time 3 sec, hold time 10 sec
     Next hello sent in 0.160 secs
-  Authentication text, string "cisco123"
+  Authentication text, string "[REDACTED - legacy capture]"
   Preemption enabled
   Active router is 10.1.50.2, priority 100 (expires in 11.296 sec)
     MAC address is aabb.cc00.0230
@@ -140,7 +140,7 @@ Ethernet0/2.60 - Group 1 (version 2)
     Local virtual MAC address is 0000.0c9f.f001 (v2 default)
   Hello time 3 sec, hold time 10 sec
     Next hello sent in 0.544 secs
-  Authentication text, string "cisco123"
+  Authentication text, string "[REDACTED - legacy capture]"
   Preemption enabled
   Active router is 10.1.60.2, priority 100 (expires in 9.040 sec)
     MAC address is aabb.cc00.0230

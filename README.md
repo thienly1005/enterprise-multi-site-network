@@ -264,10 +264,10 @@ The **Main Site** supports departmental user access across three floors (`SW-FLO
     - `Port-channel 2`: `SW-FLOOR-1` (`Et1/0-1`) $\leftrightarrow$ `SW-FLOOR-3` (`Et0/0-1`)
     - `Port-channel 3`: `SW-FLOOR-2` (`Et0/2-3`) $\leftrightarrow$ `SW-FLOOR-3` (`Et0/2-3`)
   - **VTP Transparent Mode:** All switches run `vtp mode transparent` with local VLAN definitions (`20`, `30`, `40`, `50`, `60`, and `99`).
-  - **Rapid PVST+ Root Bridge Load Balancing:**
-    - `SW-FLOOR-1`: Primary root (`24576`) for VLANs `20, 30`; secondary root (`28672`) for VLAN `60`.
-    - `SW-FLOOR-2`: Primary root (`24576`) for VLANs `40, 50`; secondary root (`28672`) for VLANs `20, 30`.
-    - `SW-FLOOR-3`: Primary root (`24576`) for VLAN `60`; secondary root (`28672`) for VLANs `40, 50`.
+  - **Rapid PVST+ Root Bridge Priorities:**
+    - `SW-FLOOR-1`: Configured priority `24576` for VLANs `20, 30, 40, 50, 60` (preferred root).
+    - `SW-FLOOR-2`: Configured priority `28672` for VLANs `20, 30, 40, 50, 60` (backup root).
+    - `SW-FLOOR-3`: No explicit per-VLAN priority; it uses the platform default and is not configured as a primary or secondary root.
   - **Out-of-Band Management SVI:** Each switch hosts a management interface in VLAN 20 (`10.1.20.11`–`.13`) with default gateway `10.1.20.3`.
 - **Connectivity:**
   - End-user hosts connect to access ports (`NetAdmin-PC` on `SW-FLOOR-1 Et1/2`, `Sales-PC` on `SW-FLOOR-1 Et1/3`, `Marketing-PC` on `SW-FLOOR-2 Et1/0`, `Accounting-PC` on `SW-FLOOR-2 Et1/1`, `Management-PC` on `SW-FLOOR-3 Et1/0`).
@@ -277,7 +277,7 @@ The **Main Site** supports departmental user access across three floors (`SW-FLO
 
 - **Role:** Provide redundant inter-VLAN routing for VLANs `20`–`60` and dual-homed transit to `EDGE` and `SW-WAREHOUSE`.
 - **Key Features:**
-  - **HSRPv2 First-Hop Redundancy (`standby 1`):** Configured across subinterfaces `.20`–`.60` with authentication string `cisco123` and virtual IPs `10.1.20.3`–`10.1.60.3`.
+  - **HSRPv2 First-Hop Redundancy (`standby 1`):** Configured across subinterfaces `.20`–`.60` with virtual IPs `10.1.20.3`–`10.1.60.3`. Public templates omit HSRP authentication; provision matching authentication locally on both peers if required.
   - **Active/Standby Election & Uplink Tracking:** `R2` is configured as the active gateway (`priority 150`, `preempt`) and monitors its upstream link to `EDGE` via Enhanced Object Tracking (`track 1 interface Ethernet0/0 line-protocol`, `decrement 60`), automatically lowering priority to `90` so `R1` (`priority 100`) assumes active forwarding upon uplink loss.
   - **Symmetric OSPF Cost Engineering:** `R2` subinterfaces use `ip ospf cost 10` (preferred return path for active HSRP VLANs `20`–`60`), while `R1` uses `ip ospf cost 10` on `Ethernet0/2` toward `SW-WAREHOUSE` (preferred path for Warehouse VLANs `70`–`80`).
   - **DHCP Relay:** All subinterfaces forward client DHCP broadcasts to `EDGE` (`ip helper-address 10.1.255.1`).
@@ -338,6 +338,9 @@ Security controls applied across Cisco IOS and OpenWrt devices include:
   - OpenWrt firewalls (`OPENWRT-MAIN` and `OPENWRT-REMOTE`) permit TCP port `22` (SSH) solely from `10.1.20.0/24` and `10.2.20.0/24` (`Allow-SSH-NetAdmin-LAN`, `Allow-SSH-NetAdmin-VPN`) and actively reject SSH attempts from all other internal VLANs (`Block-SSH-Other-VLANs`).
   - Cisco Discovery Protocol (`no cdp run`) and DNS lookup (`no ip domain-lookup`) are disabled globally.
   - The public configs omit local Cisco admin accounts and SNMP communities. Create local admin accounts before using SSH; SNMPv2c is not enabled in these sanitized templates.
+- **Inter-VLAN ACL:** `RESTRICT-USER-VLANS` is attached inbound on VLANs 30, 40, and 60 on both `R1` and `R2`. It denies IP traffic from those source VLANs to `10.1.50.0/24` and permits other IP traffic. This is a stateless IPv4 ACL, does not cover every source VLAN, and is configured but not covered by committed test evidence.
+
+> **Suggested ACL check (not yet captured):** From `Sales-PC` (VLAN 30), use the current `Accounting-PC` address from `show ip` and verify its IP traffic is denied; repeat from an allowed VLAN 20 host and verify reachability. Record the source/destination addresses and results before describing this ACL as tested.
 
 > [!NOTE]
 > For lab demonstration and troubleshooting convenience, the following non-production settings are present in the device configurations:
@@ -352,6 +355,8 @@ Security controls applied across Cisco IOS and OpenWrt devices include:
 ## 4. Testing and Validation
 
 This section documents the verification procedures used to validate end-to-end connectivity, OSPF convergence, HSRP failover, and firewall/VPN security enforcement.
+
+Files under `results/` are captured lab outputs, not regenerated artifacts. Some predate the current sanitized and hardened configuration templates. Historical output is retained as evidence of the earlier run; secret values have been redacted where necessary. Re-run the relevant scenario to claim validation of a current configuration change.
 
 ### 4.1 Internal Host and Cross-VPN Connectivity
 
@@ -433,7 +438,7 @@ ping 172.16.2.1 -P 6 -p 22
 
 # On HQ-Server
 nslookup web.corp.local 127.0.0.1
-wget -qO- [http://web.corp.local](http://web.corp.local)
+wget -qO- http://web.corp.local
 ls -lh /var/log/cisco/
 ```
 
