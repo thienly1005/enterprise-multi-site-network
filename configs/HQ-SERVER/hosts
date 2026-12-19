@@ -1,4 +1,3 @@
-=== FILE: hosts ===
 127.0.0.1   localhost
 10.1.10.2   hq-server.corp.local hq-server web.corp.local web dns.corp.local dns syslog.corp.local syslog
 10.1.255.1  edge.corp.local edge
