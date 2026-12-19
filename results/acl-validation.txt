@@ -74,7 +74,7 @@ R2#show running-config | include access-class|ip access-group|snmp-server commun
  ip access-group RESTRICT-USER-VLANS in
  ip access-group RESTRICT-USER-VLANS in
  ip access-group RESTRICT-USER-VLANS in
-snmp-server community CORP-NOC-RO RO VTY-NETADMIN
+snmp-server community [REDACTED - SNMPv2c community] RO VTY-NETADMIN
  access-class VTY-NETADMIN in
 
 --- R1 ---
@@ -119,7 +119,7 @@ R1#show running-config | include access-class|ip access-group|snmp-server commun
  ip access-group RESTRICT-USER-VLANS in
  ip access-group RESTRICT-USER-VLANS in
  ip access-group RESTRICT-USER-VLANS in
-snmp-server community CORP-NOC-RO RO VTY-NETADMIN
+snmp-server community [REDACTED - SNMPv2c community] RO VTY-NETADMIN
  access-class VTY-NETADMIN in
 
 Note: Cisco IOS prints "Inbound  access list" with two spaces after "Inbound",

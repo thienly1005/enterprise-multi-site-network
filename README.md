@@ -338,9 +338,7 @@ Security controls applied across Cisco IOS and OpenWrt devices include:
   - OpenWrt firewalls (`OPENWRT-MAIN` and `OPENWRT-REMOTE`) permit TCP port `22` (SSH) solely from `10.1.20.0/24` and `10.2.20.0/24` (`Allow-SSH-NetAdmin-LAN`, `Allow-SSH-NetAdmin-VPN`) and actively reject SSH attempts from all other internal VLANs (`Block-SSH-Other-VLANs`).
   - Cisco Discovery Protocol (`no cdp run`) and DNS lookup (`no ip domain-lookup`) are disabled globally.
   - The public configs omit local Cisco admin accounts and SNMP communities. Create local admin accounts before using SSH; SNMPv2c is not enabled in these sanitized templates.
-- **Inter-VLAN ACL:** `RESTRICT-USER-VLANS` is attached inbound on VLANs 30, 40, and 60 on both `R1` and `R2`. It denies IP traffic from those source VLANs to `10.1.50.0/24` and permits other IP traffic. This is a stateless IPv4 ACL, does not cover every source VLAN, and is configured but not covered by committed test evidence.
-
-> **Suggested ACL check (not yet captured):** From `Sales-PC` (VLAN 30), use the current `Accounting-PC` address from `show ip` and verify its IP traffic is denied; repeat from an allowed VLAN 20 host and verify reachability. Record the source/destination addresses and results before describing this ACL as tested.
+- **Inter-VLAN ACL:** `RESTRICT-USER-VLANS` is attached inbound on VLANs 30, 40, and 60 on both `R1` and `R2`. It denies IP traffic from those source VLANs to `10.1.50.0/24` and permits other IP traffic. This is a stateless IPv4 ACL and does not cover every source VLAN. The captured tests cover selected denied and permitted paths; see [results/acl-validation.txt](results/acl-validation.txt). They do not prove every possible source/destination path.
 
 > [!NOTE]
 > For lab demonstration and troubleshooting convenience, the following non-production settings are present in the device configurations:
@@ -414,12 +412,14 @@ ping 10.1.10.2 -t
 1. Verify `R2` holds `Active` state (`Priority 150`, `Track object 1 state Up decrement 60`) and `R1` holds `Standby` state (`Priority 100`) for HSRP Group `1` across VLANs `20`–`60`.
 2. Initiate continuous ICMP echo requests (`ping 10.1.10.2 -t`) from `NetAdmin-PC` (`10.1.20.51`, gateway `10.1.20.3`).
 3. Administratively shut down `Ethernet0/0` on `R2` to trigger `track 1` (`Up -> Down`), reducing `R2` priority from `150` to `90` and causing `R1` to preemptively take over as `Active` with minimal packet loss (2–3 ICMP timeouts during failover).
-4. Re-enable `Ethernet0/0` on `R2` (`no shutdown`) and verify `R2` reclaims `Active` status. This recovery step is part of the procedure, but its output is not included in the committed evidence.
+4. Re-enable `Ethernet0/0` on `R2` (`no shutdown`) and verify `R2` reclaims `Active` status; the recovery transitions and final states are included in [results/hsrp-r2-down.txt](results/hsrp-r2-down.txt).
 
 #### Results
 
 - [results/hsrp-baseline.txt](results/hsrp-baseline.txt)
 - [results/hsrp-r2-down.txt](results/hsrp-r2-down.txt)
+
+> **Evidence caveat:** `hsrp-baseline.txt` currently shows both R1 and R2 as Active in separate outputs without timestamps establishing a common snapshot. Do not treat those two outputs as a consistent simultaneous baseline; the failover/recovery sequence is recorded in `hsrp-r2-down.txt`.
 
 ### 4.4 IPsec VPN and Firewall ACL Validation
 
@@ -446,11 +446,14 @@ ls -lh /var/log/cisco/
 
 - `swanctl --list-sas` confirms a single established IKEv2 SA (`ESTABLISHED`) and installed ESP child SA (`INSTALLED, TUNNEL`) with bidirectional packet counters incrementing.
 - TCP/22 probes from `NetAdmin-PC` (`10.1.20.51`) reach both gateways; VPCS reports a timeout when closing its probe, so this evidence does not establish a successful SSH login. Probes from `Sales-PC` (`10.1.30.11`) receive `RST returned`.
-- `HQ-Server` resolves internal `corp.local` records via `dnsmasq`, serves HTTP via `nginx`, and receives Syslog; committed output currently demonstrates the HQ-Server and OPENWRT-MAIN log files, not log delivery from every Cisco device.
+- `RESTRICT-USER-VLANS` denies the tested Sales-PC and Marketing-PC pings to Accounting and permits the tested NetAdmin-to-Accounting and Sales-PC-to-server/Marketing paths. The R2 deny counter increases by eight matches; see [results/acl-validation.txt](results/acl-validation.txt). TCP/22 results show reachability or rejection only, not successful SSH authentication.
+- `HQ-Server` resolves internal `corp.local` records via `dnsmasq`, serves HTTP via `nginx`, and receives Syslog from both OpenWrt gateways and R1/R2/EDGE; see [results/syslog-validation.txt](results/syslog-validation.txt). That capture includes manual runtime changes: `logging trap notifications` on R1/R2/EDGE, while tracked Cisco configs still specify `logging trap warnings`. It also captures `/var/log/cisco/` as mode `777`, whereas the tracked HQ-Server startup config sets mode `750`. Therefore, the capture proves log delivery after the documented runtime steps, not that the checked-in configuration produces the same trap level or directory permissions.
 
 #### Results
 
 - [results/vpn-firewall-validation.txt](results/vpn-firewall-validation.txt)
+- [results/acl-validation.txt](results/acl-validation.txt)
+- [results/syslog-validation.txt](results/syslog-validation.txt)
 
 ## Appendices
 
