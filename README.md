@@ -39,7 +39,7 @@ A multi-site enterprise network built in GNS3, demonstrating scalable campus and
 
 ### 1.1 Network Purpose and Scope
 
-This project demonstrates a multi-site enterprise network architecture engineered for segmentation, high availability, and defense-in-depth security. The implementation combines hierarchical VLAN segmentation, LACP EtherChannel aggregation, Rapid PVST+ load balancing, OSPF dynamic routing, and HSRP first-hop redundancy with upstream interface tracking on Cisco IOS platforms. At the network perimeter, dual OpenWrt gateways establish a policy-based IKEv2/IPsec Site-to-Site VPN tunnel using strongSwan (`swanctl`) and enforce granular `fw4` (`nftables`) firewall rules, while a containerized Alpine Linux server (`HQ-Server`) provides centralized DNS, internal HTTP, and Syslog aggregation across both headquarters and branch locations.
+This project demonstrates a multi-site enterprise network architecture engineered for segmentation, high availability, and defense-in-depth security. The implementation combines hierarchical VLAN segmentation, LACP EtherChannel aggregation, Rapid PVST+ with a preferred root bridge on `SW-FLOOR-1`, OSPF dynamic routing, and HSRP first-hop redundancy with upstream interface tracking on Cisco IOS platforms. At the network perimeter, dual OpenWrt gateways establish a policy-based IKEv2/IPsec Site-to-Site VPN tunnel using strongSwan (`swanctl`) and enforce granular `fw4` (`nftables`) firewall rules, while a containerized Alpine Linux server (`HQ-Server`) provides centralized DNS, internal HTTP, and Syslog aggregation across both headquarters and branch locations.
 
 Built and validated inside GNS3, this project mirrors real-world enterprise network engineering practices across routing, switching, Linux gateway administration, centralized service delivery, and structured operational documentation.
 
@@ -56,7 +56,7 @@ This section highlights the core networking, security, and systems administratio
 - Layer 2 access and 802.1Q trunking with dedicated native/parking VLAN (`VLAN 99`)
 - VLAN Trunking Protocol (VTP) set to `transparent` mode across all switches for safe local VLAN management
 - EtherChannel with LACP (`active` mode) across distribution/floor switches (`Po1`, `Po2`, `Po3`)
-- Rapid PVST+ with per-VLAN primary and secondary root bridge placement to align Layer 2 forwarding with Layer 3 HSRP active gateways
+- Rapid PVST+ with `SW-FLOOR-1` configured as preferred root and `SW-FLOOR-2` as backup for VLANs 20–60, aligning Layer 2 forwarding with Layer 3 HSRP gateways
 
 #### Security
 
