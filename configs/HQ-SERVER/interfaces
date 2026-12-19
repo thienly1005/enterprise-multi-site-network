@@ -11,7 +11,8 @@ iface eth0 inet static
     post-up mkdir -p /run/nginx /var/log/cisco /etc/nginx/http.d
     post-up chmod 755 /etc/network /etc/network/services
     post-up chmod 644 /etc/network/services/rsyslog.conf /etc/network/services/hosts
-    post-up chown -R rsyslog:rsyslog /var/log/cisco 2>/dev/null || chmod 777 /var/log/cisco
+    post-up if id rsyslog >/dev/null 2>&1; then chown -R rsyslog:rsyslog /var/log/cisco; else chown -R root:root /var/log/cisco; fi
+    post-up chmod 750 /var/log/cisco
     post-up cp /etc/network/services/hosts /etc/hosts
     post-up cp /etc/network/services/nginx-default.conf /etc/nginx/http.d/default.conf
     post-up cp /etc/network/services/rsyslog.conf /etc/rsyslog.conf
